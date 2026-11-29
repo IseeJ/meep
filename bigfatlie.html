@@ -247,8 +247,8 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
     'Tell the truth. Everyone else is busy lying about you.': 'ตอบตามความจริง คนอื่นกำลังแต่งเรื่องโกหกเกี่ยวกับคุณอยู่',
     'Write a lie that sounds true.': 'แต่งคำโกหกที่ฟังดูเหมือนเรื่องจริง', 'Make up an answer that sounds like {0}.': 'แต่งคำตอบที่ฟังดูเหมือนเป็น {0}',
     'The honest answer': 'คำตอบจริง', 'Your most convincing lie': 'คำโกหกที่เนียนที่สุดของคุณ',
-    'Keep it short. Your friends will have to pick it out from the lies. You get {0} points for each one who does.': 'ตอบสั้น ๆ เพื่อนต้องหาคำตอบนี้ให้เจอท่ามกลางคำโกหก คุณจะได้ {0} คะแนนต่อเพื่อนหนึ่งคนที่หาเจอ',
-    'Keep it short and plausible. You score when friends pick it.': 'สั้น ๆ และน่าเชื่อ ได้คะแนนเมื่อเพื่อนเลือกคำตอบของคุณ',
+    'Your friends will have to pick it out from the lies. You get {0} points for each one who does.': 'ตอบสั้น ๆ เพื่อนต้องหาคำตอบนี้ให้เจอท่ามกลางคำโกหก คุณจะได้ {0} คะแนนต่อเพื่อนหนึ่งคนที่หาเจอ',
+    'You score when friends pick it.': 'สั้น ๆ และน่าเชื่อ ได้คะแนนเมื่อเพื่อนเลือกคำตอบของคุณ',
     'Lock in the truth': 'ยืนยันความจริง', 'Hand in my lie': 'ส่งคำโกหก', 'Give me a lie (half points)': 'ขอคำโกหกสำเร็จรูป (ครึ่งคะแนน)', 'Carry on without them': 'ไปต่อไม่รอแล้ว',
     ' That is {0} in a row.': ' ถูกติดกัน {0} ข้อแล้ว', 'The truth about you.': 'ความจริงเกี่ยวกับคุณ', 'The truth about {0}.': 'ความจริงเกี่ยวกับ {0}', 'The truth is out.': 'เฉลยแล้ว',
     'Your friends are working out which one is really you. Waiting on {0}.': 'เพื่อน ๆ กำลังเดาว่าข้อไหนคือคุณตัวจริง รอ{0}',
@@ -1029,7 +1029,7 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
         body += '<p class="status">' + (w.role === 'truth' ? t('Tell the truth. Everyone else is busy lying about you.') : q.kind === 'facts' ? t('Write a lie that sounds true.') : t('Make up an answer that sounds like {0}.', subject)) + '</p>' +
           '<input id="answer" maxlength="' + MAX_LEN + '" autocomplete="off" placeholder="' + (w.role === 'truth' ? t('The honest answer') : t('Your most convincing lie')) + '" value="' + esc(draft) + '">' +
           '<p class="err" id="nope">' + esc(nope) + '</p>' +
-          '<p class="tip">' + (w.role === 'truth' ? t('Keep it short. Your friends will have to pick it out from the lies. You get {0} points for each one who does.', KNOWN) : t('Keep it short and plausible. You score when friends pick it.')) + '</p>';
+          '<p class="tip">' + (w.role === 'truth' ? t('Your friends will have to pick it out from the lies. You get {0} points for each one who does.', KNOWN) : t('You score when friends pick it.')) + '</p>';
         action = '<button class="btn primary big" data-act="write"' + (draft.trim() ? '' : ' disabled') + '>' + (w.role === 'truth' ? t('Lock in the truth') : t('Hand in my lie')) + '</button>' +
           (w.role === 'lie' && w.canSuggest ? '<button class="btn" data-act="canned">' + t('Give me a lie (half points)') + '</button>' : '');
       }
