@@ -101,6 +101,13 @@ input::placeholder { color: #aaa397; font-weight: 400; }
 .scores li.star { border-color: var(--accent); }
 .scores li.off { opacity: .4; }
 .scores .mk { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--accent); font-weight: 700; }
+/* the host's × after each name during a game: one tap asks, a second tap removes */
+.scores .xkick { appearance: none; border: 0; background: transparent; color: var(--dim); font: inherit; font-size: 1.05rem; font-weight: 700; line-height: 1; padding: 2px 4px; margin: 0 -2px; cursor: pointer; border-radius: 999px; }
+.scores .xkick:hover, .scores .xkick:focus-visible { color: var(--lie); }
+.scores .xkick.arm { background: var(--lie); color: #fff; font-size: .78rem; padding: 4px 10px; margin: 0; }
+.swapline { margin: 18px 0 0; text-align: center; }
+.swap { appearance: none; border: 0; background: transparent; color: var(--dim); font: inherit; font-size: .9rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 10px; }
+.swap:hover, .swap:focus-visible { color: var(--accent); }
 .scores b { background: var(--bg); border-radius: 999px; min-width: 26px; text-align: center; padding: 2px 6px; }
 
 .stage { max-width: 600px; margin: 0 auto; padding: 8px 20px 130px; }
@@ -155,18 +162,6 @@ button.opt:disabled { cursor: not-allowed; opacity: .5; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
-/* the host's "Remove a player" tab and list during a game */
-.hosttab { position: fixed; right: 0; top: 40%; z-index: 30; writing-mode: vertical-rl; padding: 10px 5px; border: 0; border-radius: 10px 0 0 10px; background: rgba(40, 40, 40, .82); color: #fff; font: inherit; font-size: .72rem; font-weight: 700; letter-spacing: .04em; cursor: pointer; opacity: .75; }
-.hosttab:hover, .hosttab:focus-visible { opacity: 1; }
-.hostbox { position: fixed; inset: 0; z-index: 40; background: rgba(20, 20, 20, .6); display: grid; place-items: center; padding: 20px; }
-.hostbox[hidden], .hosttab[hidden] { display: none; }
-.hostcard { width: 100%; max-width: 360px; max-height: 80vh; overflow: auto; background: #fff; color: #222; border-radius: 16px; padding: 22px; text-align: left; }
-.hostcard h2 { margin: 0 0 6px; font-size: 1.2rem; }
-.hostcard p { margin: 0 0 14px; color: #666; font-size: .9rem; }
-.hostcard ul { list-style: none; margin: 0 0 14px; padding: 0; }
-.hostcard li { display: flex; align-items: center; gap: 8px; padding: 10px 12px; margin-top: 6px; border-radius: 10px; background: #f1f1f1; font-weight: 700; }
-.hostcard li em { font-style: normal; font-weight: 400; font-size: .8rem; color: #888; }
-.hostcard .hostclose { width: 100%; padding: 11px; border: 2px solid #ccc; border-radius: 999px; background: #fff; color: #222; font: inherit; font-weight: 700; cursor: pointer; }
 </style>
 </head>
 <body>
@@ -228,7 +223,7 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
     'Need 1 more player': 'ขาดอีก 1 คน', 'Need {0} more players': 'ขาดอีก {0} คน', 'Tick a pack first': 'เลือกชุดคำถามก่อน',
     '"About us" needs 3 players': '"เรื่องของพวกเรา" ต้องมี 3 คน',
     'Questions in': 'คำถามเป็นภาษา', 'Game': 'โหมด', 'Bluff: write lies': 'โกหก: แต่งคำตอบหลอก', 'Quiz: just pick the answer': 'ควิซ: เลือกคำตอบอย่างเดียว',
-    'Question packs': 'ชุดคำถาม', 'How many': 'จำนวนข้อ', 'Allow skipping': 'อนุญาตให้ข้าม', 'Favourite votes': 'โหวตคำตอบที่ชอบ', 'tap ♥ on the answers you like, with a prize for the most loved': 'แตะ ♥ ให้คำตอบที่ชอบ มีรางวัลขวัญใจมหาชนด้วย',
+    'Question packs': 'ชุดคำถาม', 'How many': 'จำนวนข้อ', 'Allow skipping': 'อนุญาตให้ข้าม', 'Swap question': 'เปลี่ยนคำถาม', 'The host swapped the question.': 'เจ้าของห้องเปลี่ยนคำถามแล้ว', 'Remove?': 'นำออก?', 'Favourite votes': 'โหวตคำตอบที่ชอบ', 'tap ♥ on the answers you like, with a prize for the most loved': 'แตะ ♥ ให้คำตอบที่ชอบ มีรางวัลขวัญใจมหาชนด้วย',
     'Tap ♥ on up to {0} answers you like.': 'แตะ ♥ ให้คำตอบที่คุณชอบได้สูงสุด {0} ข้อ', 'You have {0} ♥ left.': 'คุณเหลือ ♥ อีก {0} ดวง', 'Both ♥ given. Tap one to take it back.': 'ให้ ♥ ครบแล้ว แตะอีกครั้งเพื่อเอาคืน', 'Crowd favourite': 'ขวัญใจมหาชน', 'Nobody got a ♥ this game.': 'เกมนี้ไม่มีใครได้ ♥ เลย', 'Favourite: {0}': 'ถูกใจ: {0}',
     'With favourite votes on, once your own answer is in you can tap ♥ on up to {0} answers you like. Hearts do not change the score, but the most loved liar gets a prize of their own at the end.': 'ถ้าเปิดโหวตคำตอบที่ชอบ เมื่อเลือกคำตอบของตัวเองแล้ว คุณแตะ ♥ ให้คำตอบที่ชอบได้สูงสุด {0} ข้อ หัวใจไม่มีผลกับคะแนน แต่คนที่ได้หัวใจมากที่สุดจะได้รางวัลขวัญใจมหาชนตอนจบ', 'host can carry on without waiting': 'เจ้าของห้องไปต่อได้โดยไม่ต้องรอ', 'Timed': 'จับเวลา', 'against the clock': 'แข่งกับเวลา', 'everyone at their own pace': 'ต่างคนต่างทำ',
     'Start': 'เริ่ม', 'Start game': 'เริ่มเกม', 'Solo quiz': 'ควิซคนเดียว', 'You against the facts': 'คุณ ปะทะ ข้อเท็จจริง',
@@ -634,6 +629,18 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
         sync();
         break;
       }
+      case 'swap': {                            // host: "we have had this one". Deal a different question for the same round.
+        const writing = G.phase === 'write', quizzing = G.phase === 'vote' && G.q && G.q.kind === 'quiz';
+        if (!amHost || !G.q || !(writing || quizzing)) return;
+        if (G.q.kind === 'us') { const a = draw('us', GD().about); G.q = { kind: 'us', you: a[0], them: a[1], truths: [], subject: G.q.subject }; }   // same friend, new question
+        else { const d = draw('facts', G.pool); G.q = { kind: G.q.kind, d, label: d.pack, text: d.f[0], truths: truthsOf(d.f), subject: null }; }
+        G.subs = {}; G.canned = {}; G.votes = {}; G.favs = {}; G.options = [];      // anything already handed in was for the old question
+        if (quizzing) G.options = shuffle([{ text: G.q.truths[0], truth: true, authors: [] }]
+          .concat(wrongAnswers(G.q.d, 3, []).map(text => ({ text, truth: false, authors: [], house: true }))));
+        if (!G.solo) toastAll('The host swapped the question.');
+        sync();
+        break;
+      }
       case 'allowfav':
         if (amHost && G.phase === 'lobby') { G.fav = !!msg.on; sync(); }
         break;
@@ -944,11 +951,17 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
       '</main>';
   }
 
+  // Host only: swap a question the group has had before for a different one.
+  const swapHTML = () => '<p class="swapline"><button class="swap" data-act="swap">↻ ' + t('Swap question') + '</button></p>';
+  let armed = null, armTimer = null;       // host: the player whose × has been tapped once
+  const redrawScores = () => { const el = $app.querySelector('.scores'); if (el) el.outerHTML = scoresHTML(); };
   function scoresHTML() {
-    const v = view, subject = v.q ? v.q.subjectPid : null;
+    const v = view, subject = v.q ? v.q.subjectPid : null, amHost = !v.solo && v.you === v.hostPid;
+    // The host gets a small × after every other player's name. The first tap turns it into "Remove?", the second removes them.
+    const x = p => !amHost || p.pid === v.hostPid ? '' : '<button class="xkick' + (armed === p.pid ? ' arm' : '') + '" data-act="xkick" data-pid="' + esc(p.pid) + '" aria-label="' + t('Remove {0}', esc(p.name)) + '">' + (armed === p.pid ? t('Remove?') : '×') + '</button>';
     return '<ul class="scores">' + v.players.map(p =>
       '<li class="' + (p.pid === subject ? 'star ' : '') + (p.connected ? '' : 'off ') + (p.pid === v.you ? 'me' : '') + '">' +
-      '<span class="nm">' + esc(p.name) + '</span>' + (v.phase !== 'reveal' && p.done ? '<span class="mk">✓</span>' : '') +
+      '<span class="nm">' + esc(p.name) + '</span>' + x(p) + (v.phase !== 'reveal' && p.done ? '<span class="mk">✓</span>' : '') +
       '<b>' + p.score + '</b></li>').join('') + '</ul>';
   }
 
@@ -1021,6 +1034,7 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
           (w.role === 'lie' && w.canSuggest ? '<button class="btn" data-act="canned">' + t('Give me a lie (half points)') + '</button>' : '');
       }
       if (amHost && v.skip && w.mine !== null && w.waiting > 0) action = '<button class="btn" data-act="skip">' + t('Carry on without them') + '</button>';
+      if (amHost) body += swapHTML();
     } else {
       const m = v.vote, done = v.phase === 'reveal';
       const favTip = () => { const left = FAVS - m.myFavs.length; return left === FAVS ? t('Tap ♥ on up to {0} answers you like.', FAVS) : left ? t('You have {0} ♥ left.', left) : t('Both ♥ given. Tap one to take it back.'); };
@@ -1063,6 +1077,7 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
         if (v.fav && m.canFav) body += '<p class="tip">' + favTip() + '</p>';
         if (amHost || iAmSubject) action = '<button class="btn primary big" data-act="next">' + (m.last ? (v.solo ? t('See how you did') : t('See final scores')) : t('Next question')) + '</button>';
       } else {
+        if (amHost && quiz) body += swapHTML();
         if (v.fav && m.canFav) body += '<p class="tip">' + favTip() + '</p>';
         if (amHost && v.skip && (m.myVote !== null || iAmSubject) && m.waiting > 0) action = '<button class="btn" data-act="skip">' + t('Show the answer now') + '</button>';
       }
@@ -1167,6 +1182,12 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
         break;
       case 'qlang': act({ t: 'lang', lang: el.dataset.l }); break;      // host: which language the questions are in
       case 'kick': act({ t: 'kick', pid: el.dataset.pid }); break;
+      case 'swap': act({ t: 'swap' }); break;
+      case 'xkick':                             // the × in the score strip: tap once to arm, again within a few seconds to remove
+        clearTimeout(armTimer);
+        if (armed === el.dataset.pid) { armed = null; act({ t: 'kick', pid: el.dataset.pid }); }
+        else { armed = el.dataset.pid; armTimer = setTimeout(() => { armed = null; redrawScores(); }, 4000); redrawScores(); }
+        break;
       case 'start': act({ t: 'start' }); break;
       case 'lobby': act({ t: 'lobby' }); break;
       case 'solo': startSolo(); break;
@@ -1205,36 +1226,6 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
     const el = document.getElementById('clock');
     if (el && race && view && view.phase === 'race' && race.picked === null) el.textContent = clock(race.ms + Date.now() - race.t0);
   }, 100);
-
-  // The Remove buttons in the mid-game list (the lobby ones go through go()).
-  document.addEventListener('click', e => { const b = e.target.closest('.hostbox .kick'); if (b) act({ t: 'kick', pid: b.dataset.pid }); });
-
-  /* ---------------- HOST: REMOVE A PLAYER MID-GAME ----------------
-     A small tab on the edge of the host's screen during a game. It opens a list of players;
-     removing one makes the game stop waiting for them, and they cannot come back to this room. */
-  (() => {
-    const tab = document.createElement('button'), box = document.createElement('div');
-    tab.className = 'hosttab'; tab.type = 'button'; tab.textContent = 'Remove a player'; tab.hidden = true;
-    box.className = 'hostbox'; box.hidden = true;
-    document.body.appendChild(tab); document.body.appendChild(box);
-    const safe = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    let shown = '';
-    const paint = () => {
-      const on = !!(isHost && view && view.players && view.phase !== 'lobby' && view.players.length > 1);
-      tab.hidden = !on; if (!on) { box.hidden = true; shown = ''; return; }
-      if (box.hidden) return;
-      const others = view.players.filter(p => p.pid !== view.hostPid);
-      const key = others.map(p => p.pid + p.name + p.connected).join('|');
-      if (key === shown) return;                // only redraw when the list changes
-      shown = key;
-      box.innerHTML = '<div class="hostcard"><h2>Remove a player</h2><p>The game stops waiting for them, and they cannot rejoin this room.</p>' +
-        (others.length ? '<ul>' + others.map(p => '<li><span>' + safe(p.name) + (p.connected === false ? ' <em>away</em>' : '') + '</span><button class="kick" data-pid="' + safe(p.pid) + '" aria-label="Remove ' + safe(p.name) + '">Remove</button></li>').join('') + '</ul>' : '<p>Nobody else is here.</p>') +
-        '<button type="button" class="hostclose">Close</button></div>';
-    };
-    tab.addEventListener('click', () => { box.hidden = false; shown = ''; paint(); });
-    box.addEventListener('click', e => { if (e.target === box || e.target.closest('.hostclose')) box.hidden = true; });
-    setInterval(paint, 400);
-  })();
 
   window.addEventListener('beforeunload', e => {
     if (isHost && G && G.players.length > 1) { e.preventDefault(); e.returnValue = ''; }
