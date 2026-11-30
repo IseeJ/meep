@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deal Breaker — a red flags dating game</title>
+<title>Deal Breaker</title>
 <meta name="description" content="Build the perfect date, then ruin someone else's with a red flag. Create a room, share the code, play with friends.">
 <style>
 :root {
@@ -152,6 +152,11 @@ button.date:hover { border-color: var(--ink); }
 #toast { position: fixed; left: 50%; bottom: 90px; transform: translate(-50%, 20px); background: var(--ink); color: #fff; font-weight: 700; padding: 10px 18px; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: calc(100vw - 40px); z-index: 20; }
 #toast.show { opacity: 1; transform: translate(-50%, 0); }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+/* the host's Remove button in the lobby */
+.plist li:has(.kick) { display: flex; align-items: center; gap: 8px; }
+.kick { margin-left: auto; flex: none; appearance: none; border: 2px solid currentColor; background: transparent; color: inherit; opacity: .55; border-radius: 999px; padding: 3px 11px; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; }
+.kick:hover, .kick:focus-visible { opacity: 1; }
 </style>
 </head>
 <body>
@@ -357,7 +362,7 @@ const FLAGS = [
   "Performs a full 40-minute stand-up set as pillow talk",
   "Their kink is your tax returns",
   "Is banned from three water parks and won't say why",
-  "Vapes in bed. Mango",
+  "Vapes in bed.",
   "Has been texting their ex \"for closure\" since 2017",
   "Brushes their teeth once a week, \"whether they need it or not\"",
   "Thinks deodorant is a government plot",
@@ -474,6 +479,7 @@ const FLAGS = [
   let roomCode = cleanCode(new URLSearchParams(location.search).get('room'));
 
   let peer = null, hostConn = null, isHost = false;
+  const kicked = [];   // host: players removed from this room, who are not let back in
   let G = null;        // full game state (host only)
   let view = null;     // what this player is allowed to see
   let busy = '', homeErr = '', lost = false, joinTimer = null;
@@ -522,6 +528,7 @@ const FLAGS = [
     const pid = String(msg.pid || '').slice(0, 20);
     const name = String(msg.name || '').trim().slice(0, 16) || 'Player';
     if (!pid) return;
+    if (kicked.includes(pid)) { conn.send({ t: 'kicked' }); return; }
     let p = P(pid);
     if (p) {                                   // same player coming back
       if (p.pid === G.hostPid) return;
@@ -628,6 +635,16 @@ const FLAGS = [
 
   // Every player action lands here (the host's own actions too).
   function handle(pid, msg) {
+    if (msg.t === 'kick') {                       // host, in the lobby: remove a player from the room
+      const out = P(String(msg.pid));
+      if (pid !== G.hostPid || G.phase !== 'lobby' || !out || out.pid === G.hostPid) return;
+      kicked.push(out.pid);
+      G.players = G.players.filter(x => x !== out);
+      const c = out.conn; out.conn = null;
+      if (c) { try { c.send({ t: 'kicked' }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 300); }
+      sync();
+      return;
+    }
     const p = P(pid);
     if (!p) return;
     const amHost = pid === G.hostPid, amSingle = pid === G.singlePid;
@@ -745,6 +762,7 @@ const FLAGS = [
         if (!view) setRoomUrl(roomCode);
         view = msg.v; render();
       } else if (msg.t === 'toast') toast(msg.text);
+      else if (msg.t === 'kicked') joinFail('The host removed you from the room.');
       else if (msg.t === 'full') joinFail('That room is full.');
     });
     conn.on('close', () => { if (conn === hostConn && view) { lost = true; render(); } });
@@ -809,7 +827,7 @@ const FLAGS = [
       '<li>Everyone else builds them a date from two perks.</li>' +
       '<li>Then you each slap a red flag on a rival\'s date.</li>' +
       '<li>The single picks the date they could live with.</li></ol>' +
-      '<p class="fine">' + MIN_PLAYERS + ' to ' + MAX_PLAYERS + ' players, each on their own phone or laptop. Adult humour, 18+.</p>' +
+      '<p class="fine">' + MIN_PLAYERS + ' to ' + MAX_PLAYERS + ' players, each on their own phone or laptop.</p>' +
       '</main>';
   }
 
@@ -822,7 +840,8 @@ const FLAGS = [
       '<button class="btn small" data-act="copy">Copy invite link</button>' +
       '<h2>Players <span class="dim">' + n + '/' + MAX_PLAYERS + '</span></h2>' +
       '<ul class="plist">' + v.players.map(p =>
-        '<li>' + esc(p.name) + (p.pid === v.hostPid ? ' <em>host</em>' : '') + (p.pid === v.you ? ' <em>you</em>' : '') + '</li>').join('') + '</ul>' +
+        '<li>' + esc(p.name) + (p.pid === v.hostPid ? ' <em>host</em>' : '') + (p.pid === v.you ? ' <em>you</em>' : '') +
+        (amHost && p.pid !== v.hostPid ? '<button class="kick" data-pid="' + esc(p.pid) + '" aria-label="Remove ' + esc(p.name) + '">Remove</button>' : '') + '</li>').join('') + '</ul>' +
       (amHost
         ? '<label class="field inline"><span>First to</span><select id="goal">' + goals + '</select></label>' +
           '<button class="btn primary big" data-act="start"' + (n < MIN_PLAYERS ? ' disabled' : '') + '>' +
@@ -1016,6 +1035,9 @@ const FLAGS = [
       case 'leave': location.href = location.pathname; break;
     }
   }
+
+  // The host's Remove button in the lobby.
+  document.addEventListener('click', e => { const b = e.target.closest('.kick'); if (b) act({ t: 'kick', pid: b.dataset.pid }); });
 
   window.addEventListener('beforeunload', e => {
     if (isHost && G && G.players.length > 1) { e.preventDefault(); e.returnValue = ''; }
