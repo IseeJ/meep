@@ -449,7 +449,7 @@ const FACTS = [
    {name} becomes the friend's name.
    ===================================================== */
 const ABOUT = [
-    ['If there were no consequences at all, who would you hook up with?', 'If there were no consequences at all, who would {name} hook up with?'],
+  ['If there were no consequences at all, who would you hook up with?', 'If there were no consequences at all, who would {name} hook up with?'],
   ['What is the worst place you have had sex?', 'What is the worst place {name} has had sex?'],
   ['What is the biggest lie you have told in bed?', 'What is the biggest lie {name} has told in bed?'],
   ['What is the weirdest thing you find attractive?', 'What is the weirdest thing {name} finds attractive?'],
@@ -1099,6 +1099,81 @@ const MED = [
   ['A doctor\'s forecast of how an illness will turn out is the _____.', 'prognosis', ['diagnosis', 'aetiology', 'pathology']]
   
 ];
+
+
+/* =====================================================
+   "ABOUT US" VARIATIONS. Same format as ABOUT above:
+   ['asked to the person it is about', 'asked to everyone else, with {name}']
+   ===================================================== */
+const ABOUT_CLEAN = [
+  ['What is your favourite smell?', 'What is {name}\'s favourite smell?'],
+  ['If you had one superpower, what would it be?', 'If {name} had one superpower, what would it be?'],
+  ['What was your favourite toy as a child?', 'What was {name}\'s favourite toy as a child?'],
+  ['What do you always have for breakfast?', 'What does {name} always have for breakfast?'],
+  ['If you were an animal, which one would you be?', 'If {name} were an animal, which one would they be?'],
+  ['What is the best present you have ever been given?', 'What is the best present {name} has ever been given?'],
+  ['What film can you watch over and over?', 'What film can {name} watch over and over?'],
+  ['What is the first thing you do when you wake up?', 'What is the first thing {name} does when they wake up?'],
+  ['What is your favourite month of the year?', 'What is {name}\'s favourite month of the year?'],
+  ['What would you do with a completely free afternoon?', 'What would {name} do with a completely free afternoon?'],
+  ['Where is your dream holiday?', 'Where is {name}\'s dream holiday?'],
+  ['What is your favourite board game?', 'What is {name}\'s favourite board game?'],
+  ['What were you called at school?', 'What was {name} called at school?'],
+  ['What is your favourite biscuit?', 'What is {name}\'s favourite biscuit?'],
+  ['What is the best meal you have ever eaten?', 'What is the best meal {name} has ever eaten?'],
+  ['What is your favourite place in the world?', 'What is {name}\'s favourite place in the world?'],
+  ['What are you most proud of?', 'What is {name} most proud of?'],
+  ['What is your usual order at a coffee shop?', 'What is {name}\'s usual order at a coffee shop?'],
+  ['What goes in your perfect sandwich?', 'What goes in {name}\'s perfect sandwich?'],
+  ['What is the best thing about your home town?', 'What is the best thing about {name}\'s home town?'],
+  ['What song always puts you in a good mood?', 'What song always puts {name} in a good mood?'],
+  ['What would you name a pet dog?', 'What would {name} name a pet dog?'],
+  ['What is your favourite ice cream flavour?', 'What is {name}\'s favourite ice cream flavour?'],
+  ['What is the best advice anyone has given you?', 'What is the best advice anyone has given {name}?'],
+  ['What is your perfect Sunday?', 'What is {name}\'s perfect Sunday?'],
+  ['Which fruit are you most like?', 'Which fruit is {name} most like?'],
+  ['What is the best thing you can cook?', 'What is the best thing {name} can cook?'],
+  ['What is the best book you have read?', 'What is the best book {name} has read?'],
+  ['What do you like doing when it rains?', 'What does {name} like doing when it rains?'],
+  ['What is the most beautiful place you have been?', 'What is the most beautiful place {name} has been?'],
+  ['Which cartoon character did you love as a child?', 'Which cartoon character did {name} love as a child?'],
+  ['What were you best at in school?', 'What was {name} best at in school?'],
+  ['What always makes you laugh?', 'What always makes {name} laugh?'],
+  ['What was the first concert or show you went to?', 'What was the first concert or show {name} went to?'],
+  ['What is your most-used emoji?', 'What is {name}\'s most-used emoji?'],
+  ['What was the best day of your life?', 'What was the best day of {name}\'s life?'],
+  ['What smell reminds you of home?', 'What smell reminds {name} of home?'],
+  ['What is the bravest thing you have done?', 'What is the bravest thing {name} has done?'],
+  ['What would your last meal be?', 'What would {name}\'s last meal be?'],
+  ['What is the most useful thing you own?', 'What is the most useful thing {name} owns?'],
+  ['What could you teach a class about?', 'What could {name} teach a class about?'],
+  ['What is your favourite sound?', 'What is {name}\'s favourite sound?'],
+  ['What is the best gift you have given someone else?', 'What is the best gift {name} has given someone else?'],
+  ['What is your favourite kind of weather?', 'What is {name}\'s favourite kind of weather?'],
+  ['What is the best thing that has happened to you this year?', 'What is the best thing that has happened to {name} this year?'],
+  ['What do you collect?', 'What does {name} collect?'],
+  ['What was your favourite school lunch?', 'What was {name}\'s favourite school lunch?'],
+  ['What is your comfort food?', 'What is {name}\'s comfort food?'],
+  ['What have you always wanted to learn?', 'What has {name} always wanted to learn?'],
+  ['What is the best thing you have found by accident?', 'What is the best thing {name} has found by accident?'],
+  ['What is your favourite thing in your kitchen?', 'What is {name}\'s favourite thing in their kitchen?'],
+  ['What was your best birthday?', 'What was {name}\'s best birthday?'],
+  ['What is the nicest thing anyone has said to you?', 'What is the nicest thing anyone has said to {name}?'],
+  ['What do you always get at the cinema?', 'What does {name} always get at the cinema?'],
+  ['What app do you use most?', 'What app does {name} use most?'],
+  ['What is your favourite thing about your best friend?', 'What is {name}\'s favourite thing about their best friend?'],
+  ['What do you like doing on a long journey?', 'What does {name} like doing on a long journey?'],
+  ['What is the earliest thing you can remember?', 'What is the earliest thing {name} can remember?'],
+  ['What small thing makes your day better?', 'What small thing makes {name}\'s day better?'],
+  ['What would you put in a time capsule?', 'What would {name} put in a time capsule?']
+];
+
+/* The "About us" packs, in the order they appear in the lobby: 'name on the tick box': list.
+   To add a variation, write the list above and add one line here. */
+const ABOUT_PACKS = {
+  'About us': ABOUT,
+  'About us: clean': ABOUT_CLEAN
+};
 
 const PACKS = {
   'Weird facts': FACTS,

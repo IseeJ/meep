@@ -276,12 +276,20 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
     'Room codes are 5 letters.': 'รหัสห้องมี 5 ตัวอักษร', 'Invite link copied.': 'คัดลอกลิงก์แล้ว', 'Copy this link:': 'คัดลอกลิงก์นี้:', 'Reconnecting…': 'กำลังเชื่อมต่อใหม่…'
   };
   // Question packs come from bfl.js, and their Thai versions from bfl-th.js (optional: without it there is no language switch).
-  const DATA = { en: { packs: typeof PACKS !== 'undefined' ? PACKS : { 'Weird facts': FACTS }, about: ABOUT, us: 'About us' } };
-  if (typeof BFL_TH !== 'undefined' && BFL_TH && BFL_TH.PACKS) DATA.th = { packs: BFL_TH.PACKS, about: BFL_TH.ABOUT || [], us: 'เรื่องของพวกเรา' };
+  // "About us" packs. The lists and the names on their tick boxes live in the data files:
+  // ABOUT_PACKS in bfl.js, and BFL_TH.ABOUT_PACKS in bflth.js. Nothing here needs changing to add
+  // another variation: write the list, add one line to that pack list, and it gets its own tick box.
+  // Empty or missing lists are dropped, and a data file with only the old ABOUT still works.
+  const aboutMap = o => { const r = {}; Object.keys(o || {}).forEach(n => { if (Array.isArray(o[n]) && o[n].length) r[n] = o[n]; }); return r; };
+  const EN_ABOUT = typeof ABOUT_PACKS !== 'undefined' ? ABOUT_PACKS : { 'About us': typeof ABOUT !== 'undefined' ? ABOUT : [] };
+  const DATA = { en: { packs: typeof PACKS !== 'undefined' ? PACKS : { 'Weird facts': FACTS }, about: aboutMap(EN_ABOUT) } };
+  if (typeof BFL_TH !== 'undefined' && BFL_TH && BFL_TH.PACKS) DATA.th = { packs: BFL_TH.PACKS,
+    about: aboutMap(BFL_TH.ABOUT_PACKS || { 'เรื่องของพวกเรา': BFL_TH.ABOUT || [] }) };
   const dataOf = l => DATA[l] || DATA.en;
-  const packNames = l => Object.keys(dataOf(l).packs).concat(dataOf(l).about.length ? [dataOf(l).us] : []);
-  const packSize = (l, n) => n === dataOf(l).us ? dataOf(l).about.length : dataOf(l).packs[n].length;
-  const GD = () => dataOf(G.lang), isUs = n => n === GD().us;          // host: the data for the room's language
+  const aboutNames = l => Object.keys(dataOf(l).about);
+  const packNames = l => Object.keys(dataOf(l).packs).concat(aboutNames(l));
+  const packSize = (l, n) => (dataOf(l).about[n] || dataOf(l).packs[n] || []).length;
+  const GD = () => dataOf(G.lang), isUs = n => !!GD().about[n];          // host: the data for the room's language
 
   const $app = document.getElementById('app'), $toast = document.getElementById('toast');
   const load = (store, k) => { try { return window[store].getItem(k); } catch (e) { return null; } };
@@ -345,7 +353,7 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
         streak: 0, canned: {}, rounds: 8, lang: roomLang(), packs: savedPacks(roomLang()),
         round: 0, hostPid: myPid,
         players: [{ pid: myPid, name: myName, score: 0, gain: 0, conn: null, connected: true }],
-        q: null, writers: [], subs: {}, options: [], votes: {}, decks: { facts: [], us: [] }, pool: [], lastSubject: null, kicked: []
+        q: null, writers: [], subs: {}, options: [], votes: {}, decks: { facts: [], us: [] }, pool: [], usPool: [], lastSubject: null, kicked: []
       };
       setRoomUrl(code);
       sync();
@@ -374,7 +382,7 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
       timed: load('localStorage', 'bfl_timed') === '1', race: null, raced: false,
       round: 0, hostPid: myPid,
       players: [{ pid: myPid, name: myName.trim() || t('You'), score: 0, gain: 0, conn: null, connected: true }],
-      q: null, writers: [], subs: {}, options: [], votes: {}, decks: { facts: [], us: [] }, pool: [], lastSubject: null, kicked: []
+      q: null, writers: [], subs: {}, options: [], votes: {}, decks: { facts: [], us: [] }, pool: [], usPool: [], lastSubject: null, kicked: []
     };
     sync();
   }
@@ -458,7 +466,8 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
     G.round = 0; G.lastSubject = null; G.streak = 0;
     // Every fact from every ticked pack goes into one shuffled pile, remembering which pack it came from.
     G.pool = [].concat(...G.packs.filter(n => !isUs(n)).map(n => GD().packs[n].map(f => ({ f, pack: n }))));
-    G.decks.facts = [];
+    G.usPool = [].concat(...G.packs.filter(isUs).map(n => GD().about[n]));
+    G.decks.facts = []; G.decks.us = [];
     G.raced = false;
     if (G.mode === 'quiz' && G.timed) startRace(); else startRound();
   }
@@ -496,7 +505,7 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
   function startRound() {
     const live = G.players.filter(p => p.connected), quiz = G.mode === 'quiz';
     const useFacts = G.pool.length > 0;
-    const useUs = !quiz && G.packs.some(isUs) && GD().about.length > 0 && live.length >= 3;     // "About us" needs someone to lie and someone else to guess
+    const useUs = !quiz && G.usPool.length > 0 && live.length >= 3;     // "About us" needs someone to lie and someone else to guess
     if (live.length < needPlayers(G.mode, G.solo) || (!useFacts && !useUs)) {
       G.phase = 'lobby'; G.players = live;
       toastAll(useFacts || useUs ? 'Not enough players left. Back to the lobby.' : 'Nothing to ask with these packs and this many players.');
@@ -512,7 +521,7 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
       let subject = live[0];
       for (let i = 1; i <= n; i++) { const c = G.players[(cur + i + n) % n]; if (c.connected) { subject = c; break; } }
       G.lastSubject = subject.pid;
-      const a = draw('us', GD().about);
+      const a = draw('us', G.usPool);
       G.q = { kind, you: a[0], them: a[1], truths: [], subject: subject.pid };
     } else {
       const d = draw('facts', G.pool);
@@ -632,7 +641,7 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
       case 'swap': {                            // host: "we have had this one". Deal a different question for the same round.
         const writing = G.phase === 'write', quizzing = G.phase === 'vote' && G.q && G.q.kind === 'quiz';
         if (!amHost || !G.q || !(writing || quizzing)) return;
-        if (G.q.kind === 'us') { const a = draw('us', GD().about); G.q = { kind: 'us', you: a[0], them: a[1], truths: [], subject: G.q.subject }; }   // same friend, new question
+        if (G.q.kind === 'us') { const a = draw('us', G.usPool); G.q = { kind: 'us', you: a[0], them: a[1], truths: [], subject: G.q.subject }; }   // same friend, new question
         else { const d = draw('facts', G.pool); G.q = { kind: G.q.kind, d, label: d.pack, text: d.f[0], truths: truthsOf(d.f), subject: null }; }
         G.subs = {}; G.canned = {}; G.votes = {}; G.favs = {}; G.options = [];      // anything already handed in was for the old question
         if (quizzing) G.options = shuffle([{ text: G.q.truths[0], truth: true, authors: [] }]
@@ -909,11 +918,11 @@ const decoysOf = f => f.find(x => Array.isArray(x)) || [];
   }
 
   function lobbyHTML() {
-    const v = view, amHost = v.you === v.hostPid, n = v.players.length, quiz = v.mode === 'quiz', us = dataOf(v.lang).us;
+    const v = view, amHost = v.you === v.hostPid, n = v.players.length, quiz = v.mode === 'quiz', us = aboutNames(v.lang);
     const rounds = [5, 8, 10, 15, 20].map(g => '<option value="' + g + '"' + (g === v.rounds ? ' selected' : '') + '>' + g + '</option>').join('');
-    const names = packNames(v.lang).filter(p => !(quiz && p === us));        // "About us" needs lies, so it is not in the quiz
+    const names = packNames(v.lang).filter(p => !(quiz && us.includes(p)));        // "About us" needs lies, so it is not in the quiz
     const ticked = v.packs.filter(p => names.includes(p));
-    const hasFacts = ticked.some(p => p !== us), need = needPlayers(v.mode, v.solo);
+    const hasFacts = ticked.some(p => !us.includes(p)), need = needPlayers(v.mode, v.solo);
     const block = n < need ? (need - n > 1 ? t('Need {0} more players', need - n) : t('Need 1 more player'))
       : !ticked.length ? t('Tick a pack first')
       : !hasFacts && n < 3 ? t('"About us" needs 3 players') : '';
