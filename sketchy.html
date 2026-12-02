@@ -56,6 +56,16 @@ input::placeholder { color: #bdb4a8; font-weight: 400; }
 .home, .lobby { max-width: 420px; margin: 0 auto; padding: 56px 22px 48px; display: flex; flex-direction: column; gap: 12px; }
 .logo { font-size: clamp(3.2rem, 17vw, 4.8rem); line-height: .9; letter-spacing: -.02em; margin: 0; font-weight: 900; }
 .logo i { font-style: normal; color: var(--lie); text-decoration: none; display: inline-block; transform: rotate(14deg) translateY(.04em); }
+/* the EN / ไทย switch on the first page */
+.lang { align-self: flex-end; display: flex; gap: 2px; background: var(--panel); border-radius: 999px; padding: 3px; margin-bottom: 6px; }
+.lang button { appearance: none; border: 0; background: transparent; border-radius: 999px; padding: 5px 13px; font-size: .85rem; font-weight: 700; color: var(--dim); cursor: pointer; }
+.lang button.on { background: var(--field); color: var(--ink); }
+/* Thai: the name is longer, the letters are taller, and spaced-out capitals mean nothing */
+.logo.th { font-size: clamp(2.6rem, 14vw, 3.9rem); line-height: 1.22; letter-spacing: 0; }
+.logo.th i { transform: none; }
+html[lang=th] body { line-height: 1.6; }
+html[lang=th] :not(.code):not(#code):not(b) { letter-spacing: 0; }
+html[lang=th] .q h2, html[lang=th] .spycard h2 { line-height: 1.45; }
 .tag { color: var(--dim); margin: 8px 0 18px; font-size: 1.05rem; }
 .or { display: flex; align-items: center; gap: 12px; color: var(--dim); font-size: .85rem; margin: 6px 0; }
 .or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
@@ -92,6 +102,9 @@ input::placeholder { color: #bdb4a8; font-weight: 400; }
 
 .bar { display: flex; justify-content: space-between; gap: 12px; padding: 12px 20px; font-size: .85rem; color: var(--dim); border-bottom: 1px solid var(--line); }
 .bar b { color: var(--accent); letter-spacing: .1em; }
+/* the countdown, when the host has timed the round */
+.clock { font-weight: 700; color: var(--ink); font-variant-numeric: tabular-nums; background: var(--panel); border-radius: 999px; padding: 1px 10px; }
+.clock.low { background: var(--lie); color: #fff; }
 .scores { list-style: none; margin: 0; padding: 12px 20px; display: flex; gap: 8px; overflow-x: auto; }
 .scores li { flex: none; display: flex; align-items: center; gap: 8px; background: var(--panel); border: 2px solid transparent; border-radius: 999px; padding: 5px 7px 5px 13px; font-size: .9rem; }
 .scores li.me .nm { text-decoration: underline; text-underline-offset: 3px; }
@@ -131,6 +144,12 @@ input::placeholder { color: #bdb4a8; font-weight: 400; }
 .guesses button.on { border-color: var(--truth); }
 .guesses button.on::after { background: var(--truth); border-color: var(--truth); color: #fff; }
 .guesses li span { display: block; font-size: .8rem; font-weight: 600; color: var(--dim); margin-top: 4px; }
+/* who has handed in a guess and who has not */
+.waitlist { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.waitlist li { background: var(--panel); border-radius: 999px; padding: 4px 12px; font-size: .9rem; font-weight: 700; color: var(--dim); }
+.waitlist li::before { content: '· · ·'; letter-spacing: -.1em; margin-right: 6px; }
+.waitlist li.in { color: var(--ink); }
+.waitlist li.in::before { content: '✓'; color: var(--truth); letter-spacing: 0; }
 .gains li b.neg { color: var(--lie); }
 .gains { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
 .gains li { background: var(--panel); border-radius: 999px; padding: 4px 12px; font-size: .9rem; font-weight: 700; }
@@ -299,6 +318,300 @@ const WORDS = [
   'eye', 'hand', 'foot', 'face', 'smile', 'moustache', 'beard', 'tooth', 'ear', 'nose'
 ];
 
+/* =====================================================
+   THE SAME TWO LISTS IN THAI, used when the room is set to ไทย.
+   They do not have to match the English ones line for line:
+   add, remove or rewrite freely.
+   ===================================================== */
+const PROMPTS_TH = [
+  // --- ของชิ้นเดียว ง่าย ๆ ---
+  'พิซซ่าหนึ่งชิ้น', 'ไอศกรีมโคน', 'เค้กวันเกิด', 'กาแฟหนึ่งแก้ว', 'ไข่ดาว',
+  'ฮอตด็อก', 'องุ่นหนึ่งพวง', 'คัพเค้กปักเทียน', 'โดนัท', 'ก๋วยเตี๋ยวหนึ่งชาม',
+  'แตงโมหนึ่งชิ้น', 'เห็ด', 'กาน้ำชา', 'มิลค์เชค', 'แยมหนึ่งขวด',
+  'ร่มกลางสายฝน', 'บันไดพาด', 'หลอดไฟ', 'นาฬิกา', 'เทียนที่จุดอยู่',
+  'ค้อน', 'กรรไกร', 'แปรงสีฟัน', 'ถุงเท้าข้างเดียว', 'รองเท้าบูตเปื้อนโคลน',
+  'แว่นตา', 'โทรศัพท์จอแตก', 'เก้าอี้นวม', 'ถังน้ำ', 'บัวรดน้ำ',
+  'พู่กัน', 'ซองจดหมาย', 'แม่กุญแจ', 'รถเข็นล้อเดียว', 'ว่าว',
+  'ลูกโป่งผูกเชือก', 'กล่องของขวัญผูกโบว์', 'หีบสมบัติ', 'แว่นขยาย', 'หนังสือพิมพ์ม้วน',
+
+  // --- สถานที่และยานพาหนะ ---
+  'บ้านมีปล่องไฟ', 'เต็นท์', 'ประภาคาร', 'กังหันลม', 'ปราสาท',
+  'จรวด', 'บอลลูนลมร้อน', 'เรือใบ', 'จักรยาน', 'รถเมล์สองชั้น',
+  'รถไฟ', 'รถแทรกเตอร์', 'เรือดำน้ำ', 'สเกตบอร์ด', 'เฮลิคอปเตอร์',
+  'เรือโจรสลัด', 'ชิงช้าสวรรค์', 'ชิงช้า', 'สไลเดอร์', 'สะพานข้ามน้ำ',
+
+  // --- ข้างนอก ---
+  'พระอาทิตย์หลังก้อนเมฆ', 'สายรุ้ง', 'ต้นแอปเปิลลูกดก', 'กระบองเพชรในกระถาง', 'ดอกไม้ในแจกัน',
+  'ภูเขามีหิมะบนยอด', 'ภูเขาไฟ', 'กองไฟ', 'ตุ๊กตาหิมะ', 'ต้นมะพร้าวบนหาดทราย',
+  'แอ่งน้ำ', 'สายฟ้า', 'กองใบไม้', 'พระจันทร์เต็มดวง', 'รังผึ้ง',
+
+  // --- สัตว์ ---
+  'แมวในกล่อง', 'หมาคาบกระดูก', 'ปลาในโหลแก้ว', 'กบบนใบบัว', 'นกในรัง',
+  'หอยทาก', 'งูบนต้นไม้', 'ผึ้งเกาะดอกไม้', 'แมงมุมในอ่างอาบน้ำ', 'เป็ดในแอ่งน้ำ',
+  'เพนกวินบนน้ำแข็ง', 'หมูในโคลน', 'ช้าง', 'ยีราฟกินใบไม้', 'ลิงถือกล้วย',
+  'ปูบนหาดทราย', 'ปลาหมึกยักษ์', 'ครีบฉลาม', 'วาฬพ่นน้ำ', 'เต่า',
+  'กระต่ายถือแครอท', 'หนูกับชีส', 'ค้างคาวห้อยหัว', 'ไดโนเสาร์', 'มังกรพ่นไฟ',
+  'ยูนิคอร์น', 'นกฮูกเกาะกิ่งไม้', 'เม่น', 'แกะ', 'วัวเคี้ยวหญ้า',
+
+  // --- คน แบบง่าย ๆ ---
+  'มนุษย์ก้างปลากำลังวิ่ง', 'หน้าคนมีหนวด', 'ราชาสวมมงกุฎ', 'เชฟใส่หมวกทรงสูง', 'โจรสลัดปิดตาข้างเดียว',
+  'พ่อมดถือไม้กายสิทธิ์', 'หมอห้อยหูฟัง', 'เด็กทารกในรถเข็น', 'นักว่ายน้ำ', 'นักฟุตบอลกำลังเตะบอล',
+  'ผีที่หน้าต่าง', 'หุ่นยนต์โบกมือ', 'ตัวตลก', 'โจรแบกถุง', 'อัศวินถือโล่',
+
+  // --- ของง่ายสองอย่าง รวมกันแล้วเพี้ยน ---
+  'แมวใส่แว่นกันแดด', 'กล้วยนั่งเรือ', 'ตุ๊กตาหิมะบนชายหาด', 'หมาขับรถ', 'ปลาขี่จักรยาน',
+  'วัวบนดวงจันทร์', 'พิซซ่ามีขา', 'กระบองเพชรใส่หมวก', 'ฉลามในอ่างอาบน้ำ', 'ราชาเล่นสเกตบอร์ด',
+  'เป็ดในถ้วยชา', 'หุ่นยนต์จูงหมาเดินเล่น', 'เพนกวินเล่นเซิร์ฟ', 'ต้นไม้ใส่รองเท้า', 'ช้างในอ่างอาบน้ำ',
+  'จรวดที่มีแมวอยู่ข้างใน', 'หอยทากแข่งกับรถ', 'แมงมุมใส่หมวกทรงสูง', 'กบถือร่ม', 'ไก่สวมมงกุฎ'
+];
+
+// โหมดสปาย: แต่ละคนวาดได้เส้นเดียว จึงเป็นของอย่างเดียว ไม่มีอะไรเพิ่ม
+const WORDS_TH = [
+  'แมว', 'หมา', 'ปลา', 'นก', 'งู', 'กบ', 'แมงมุม', 'ผึ้ง', 'ผีเสื้อ', 'หอยทาก',
+  'ปู', 'วาฬ', 'นกฮูก', 'เป็ด', 'หมู', 'วัว', 'แกะ', 'ช้าง', 'ยีราฟ', 'เพนกวิน',
+  'ค้างคาว', 'เต่า', 'หนู', 'กระต่าย', 'ม้า', 'ไดโนเสาร์', 'มังกร', 'ยูนิคอร์น', 'ผี', 'หุ่นยนต์',
+  'บ้าน', 'ปราสาท', 'เต็นท์', 'สะพาน', 'ประภาคาร', 'กังหันลม', 'ประตู', 'หน้าต่าง', 'บันไดบ้าน', 'รั้ว',
+  'รถยนต์', 'รถเมล์', 'รถไฟ', 'เรือ', 'จรวด', 'เครื่องบิน', 'จักรยาน', 'สเกตบอร์ด', 'รถแทรกเตอร์', 'สมอเรือ',
+  'ต้นไม้', 'ดอกไม้', 'กระบองเพชร', 'เห็ด', 'ใบไม้', 'ภูเขา', 'ก้อนเมฆ', 'สายรุ้ง', 'พระอาทิตย์', 'พระจันทร์',
+  'ดาว', 'ไฟ', 'ตุ๊กตาหิมะ', 'ร่ม', 'ว่าว', 'ลูกโป่ง', 'ธง', 'บันไดพาด', 'ลูกกุญแจ', 'แม่กุญแจ',
+  'นาฬิกาแขวน', 'หลอดไฟ', 'เทียน', 'ค้อน', 'เลื่อย', 'กรรไกร', 'ส้อม', 'ช้อน', 'แก้วน้ำ', 'กาน้ำชา',
+  'ขวด', 'ถังน้ำ', 'ไม้กวาด', 'ตะกร้า', 'หนังสือ', 'ดินสอ', 'โทรศัพท์', 'กล้องถ่ายรูป', 'โคมไฟ', 'เก้าอี้',
+  'โต๊ะ', 'เตียง', 'กระจก', 'ของขวัญ', 'มงกุฎ', 'ดาบ', 'โล่', 'กระดูก', 'หัวใจ', 'ลูกศร',
+  'แอปเปิล', 'กล้วย', 'แครอท', 'พิซซ่า', 'เค้ก', 'ไข่', 'โดนัท', 'ไอศกรีม', 'ชีส', 'เบอร์เกอร์',
+  'หมวก', 'รองเท้า', 'ถุงเท้า', 'ถุงมือ', 'เนกไท', 'แว่นตา', 'แหวน', 'นาฬิกาข้อมือ', 'กีตาร์', 'กลอง',
+  'ตา', 'มือ', 'เท้า', 'หน้า', 'รอยยิ้ม', 'หนวด', 'เครา', 'ฟัน', 'หู', 'จมูก'
+];
+
+/* =====================================================
+   EVERYTHING ELSE THE GAME SAYS, IN THAI.
+   English on the left exactly as it appears in the game, Thai on the right.
+   {0} and {1} are where a name or a number goes; keep them in the Thai.
+   A line that is missing here simply shows in English.
+   ===================================================== */
+const TH = {
+  // --- the game's name ---
+  'Sketchy — draw it, wreck theirs, guess what it was': 'ต่อเติมเสริมภาพ — วาด ป่วน แล้วเดา',
+  'Draw it. Wreck theirs. Work out what it was.': 'วาดของตัวเอง ป่วนของเพื่อน แล้วเดาให้ออกว่าเดิมมันคืออะไร',
+
+  // --- first page ---
+  'Your name': 'ชื่อของคุณ',
+  'e.g. Sam': 'เช่น มะลิ',
+  'Create a room': 'สร้างห้อง',
+  'or join with a code': 'หรือเข้าห้องด้วยรหัส',
+  'Room code': 'รหัสห้อง',
+  'Join': 'เข้าห้อง',
+  'How to play': 'วิธีเล่น',
+  'Mali': 'มะลิ', 'Moji': 'โมจิ', 'Jasmine': 'จัสมิน', 'Emily': 'เอมิลี่',
+  'a cat wearing sunglasses': 'แมวใส่แว่นกันแดด',
+  'Everyone secretly gets something to draw. {0} gets <i>{1}</i>.': 'ทุกคนได้โจทย์ลับให้วาดคนละอย่าง {0} ได้ <i>{1}</i>',
+  'Her drawing goes to {0}, who is not told what it is. She gets a little ink to throw everyone off.': 'ภาพนั้นถูกส่งต่อให้ {0} ซึ่งไม่รู้ว่าโจทย์คืออะไร และมีหมึกนิดหน่อยไว้ต่อเติมให้ทุกคนเดาผิด',
+  'before': 'ก่อน',
+  'after': 'หลัง',
+  'Everyone else says what they think it started as.': 'คนที่เหลือเดาว่าตอนแรกมันคือภาพอะไร',
+  'lion with big eyes': 'สิงโตตาโต',
+  'Fooled them, so the saboteur scores. But get it right and it is {0} to the guesser and {1} to whoever drew it:': 'หลอกสำเร็จ ตัวป่วนเลยได้คะแนน แต่ถ้ามีคนเดาถูก คนเดาได้ {0} คะแนน และคนวาดได้ {1} คะแนน:',
+  '{0} drew a tent': '{0} วาดเต็นท์',
+  '{0} wrecked it': '{0} ป่วน',
+  'a very tall tent': 'เต็นท์ทรงสูงปรี๊ด',
+  'Whoever drew it decides which guesses count, so the wording does not have to be exact.': 'คนวาดเป็นคนตัดสินว่าคำตอบไหนนับว่าถูก เลยไม่ต้องพิมพ์ให้ตรงเป๊ะ',
+  '<b>Spy</b> is the other game in here: you all get the same word except one of you, you share one picture a stroke at a time, and then you work out who had the odd word.': '<b>สปาย</b> คืออีกเกมหนึ่งในนี้: ทุกคนได้คำเดียวกัน ยกเว้นหนึ่งคน ผลัดกันวาดภาพเดียวกันคนละเส้น แล้วช่วยกันจับว่าใครได้คำที่ไม่เหมือนเพื่อน',
+  '{0} to {1} players, each on their own phone or laptop.': 'เล่นได้ {0} ถึง {1} คน ใช้มือถือหรือคอมของใครของมัน',
+  'A cat in sunglasses': 'แมวใส่แว่นกันแดด',
+  'The same cat': 'แมวตัวเดิม',
+  'The cat with a mane and a tufted tail added, so it looks like a lion': 'แมวที่โดนเติมแผงคอกับพู่หาง จนดูเหมือนสิงโต',
+  'A tent': 'เต็นท์',
+  'The tent with walls and a door added, so it looks like a house': 'เต็นท์ที่โดนเติมผนังกับประตู จนดูเหมือนบ้าน',
+  'Pick a name first.': 'ใส่ชื่อก่อนนะ',
+  'Room codes are 5 letters.': 'รหัสห้องมี 5 ตัวอักษร',
+  'The connection library did not load. Refresh the page.': 'โหลดตัวเชื่อมต่อไม่สำเร็จ ลองรีเฟรชหน้านี้',
+
+  // --- connecting ---
+  'Creating room…': 'กำลังสร้างห้อง…',
+  'Joining {0}…': 'กำลังเข้าห้อง {0}…',
+  'Could not reach the connection server. Check your internet and try again.': 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ เช็กอินเทอร์เน็ตแล้วลองใหม่',
+  'Could not find that room. Check the code and make sure the host still has the game open.': 'หาห้องนี้ไม่เจอ เช็กรหัสอีกที และดูว่าโฮสต์ยังเปิดเกมอยู่',
+  'No room with that code. Check it and try again.': 'ไม่มีห้องที่ใช้รหัสนี้ เช็กแล้วลองใหม่',
+  'Connection problem. Check your internet and try again.': 'การเชื่อมต่อมีปัญหา เช็กอินเทอร์เน็ตแล้วลองใหม่',
+  'That room is full.': 'ห้องเต็มแล้ว',
+  'The host removed you from the room.': 'โฮสต์เอาคุณออกจากห้อง',
+  'Connection lost': 'การเชื่อมต่อหลุด',
+  'The link to the host dropped. If the host closed the game, the room is gone.': 'หลุดจากโฮสต์ ถ้าโฮสต์ปิดเกมไปแล้ว ห้องนี้ก็หายไปด้วย',
+  'Try to reconnect': 'ลองเชื่อมต่อใหม่',
+  'Reconnecting…': 'กำลังเชื่อมต่อใหม่…',
+  'Leave': 'ออก',
+  'Someone': 'ใครบางคน',
+  'Not enough players left. Back to the lobby.': 'ผู้เล่นเหลือไม่พอ กลับไปล็อบบี้',
+  'Nobody left to guess that one.': 'ไม่เหลือใครให้เดาภาพนี้',
+
+  // --- lobby ---
+  'Copy invite link': 'คัดลอกลิงก์ชวนเพื่อน',
+  'Invite link copied.': 'คัดลอกลิงก์แล้ว',
+  'Copy this link:': 'คัดลอกลิงก์นี้:',
+  'Players': 'ผู้เล่น',
+  'host': 'โฮสต์',
+  'you': 'คุณ',
+  'Remove': 'เอาออก',
+  'Remove?': 'เอาออก?',
+  'Remove {0}': 'เอา {0} ออก',
+  'Language': 'ภาษา',
+  'Game': 'เกม',
+  'Wreck it': 'ป่วนภาพ',
+  'Spy': 'สปาย',
+  'Rounds': 'จำนวนรอบ',
+  'Ink for wrecking': 'หมึกสำหรับป่วน',
+  'Time to draw': 'เวลาวาด',
+  'Time to wreck': 'เวลาป่วน',
+  'No limit': 'ไม่จำกัด',
+  '20 seconds': '20 วินาที', '30 seconds': '30 วินาที', '45 seconds': '45 วินาที',
+  '1 minute': '1 นาที', '90 seconds': '90 วินาที', '2 minutes': '2 นาที', '3 minutes': '3 นาที',
+  'Time is up.': 'หมดเวลา',
+  'A drop': 'หยดเดียว', 'A little': 'นิดหน่อย', 'Normal': 'ปกติ', 'Plenty': 'เยอะ', 'Loads': 'จัดเต็ม',
+  'Allow skipping': 'ข้ามได้',
+  'host can carry on without waiting': 'โฮสต์ไปต่อได้โดยไม่ต้องรอ',
+  'Need {0} more player': 'ขาดอีก {0} คน',
+  'Need {0} more players': 'ขาดอีก {0} คน',
+  'Start drawing': 'เริ่มวาด',
+  'Keep this tab open. You are hosting, so the room closes if you leave.': 'อย่าปิดแท็บนี้ คุณเป็นโฮสต์ ถ้าออก ห้องจะปิด',
+  'Waiting for the host to start. {0}, {1}.': 'รอโฮสต์เริ่มเกม · {0} · {1}',
+  '{0} round': '{0} รอบ', '{0} rounds': '{0} รอบ',
+
+  // --- shared by every screen ---
+  'Room': 'ห้อง',
+  'Round {0} of {1}': 'รอบ {0}/{1}',
+  'Drawing {0} of {1}': 'ภาพที่ {0}/{1}',
+  'drawing': 'วาด', 'wrecking': 'ป่วน', 'spy': 'สปาย', 'the vote': 'โหวต', 'caught': 'โดนจับ',
+  '{0} more person': 'อีก {0} คน', '{0} more people': 'อีก {0} คน',
+  'Waiting on {0}.': 'รอ{0}',
+  'Handed in.': 'ส่งแล้ว',
+  'Carry on without them': 'ไปต่อโดยไม่รอ',
+  'Waiting for the host to move on.': 'รอโฮสต์กดไปต่อ',
+  'See final scores': 'ดูคะแนนรวม',
+
+  // --- the drawing tools ---
+  'Drawing pad': 'กระดานวาด',
+  'Pen {0}': 'ปากกา {0}',
+  'Pick any colour': 'เลือกสีเอง',
+  'Thick line': 'เส้นหนา',
+  'Eraser': 'ยางลบ',
+  'Undo': 'ย้อน',
+  'Clear': 'ล้าง',
+  'Undo my stroke': 'ลบเส้นของฉัน',
+
+  // --- wrecking game: drawing ---
+  'Everyone is drawing. You are in from the next round.': 'ทุกคนกำลังวาด คุณจะได้เล่นรอบถัดไป',
+  'You drew': 'คุณวาด',
+  'Somebody is about to get hold of this and ruin it.': 'เดี๋ยวจะมีคนเอาภาพนี้ไปป่วนให้เละ',
+  'Secretly draw': 'แอบวาด',
+  'No letters or numbers. Draw it clearly: it is about to be vandalised, and you score when people still work it out.': 'ห้ามเขียนตัวอักษรหรือตัวเลข วาดให้ชัดเข้าไว้ เดี๋ยวภาพจะโดนป่วน และคุณได้คะแนนเมื่อคนยังเดาออก',
+  'Hand it in': 'ส่งภาพ',
+
+  // --- wrecking game: wrecking ---
+  'Nothing came your way this round. Sit tight.': 'รอบนี้ไม่มีภาพส่งมาถึงคุณ รอแป๊บนะ',
+  'Your handiwork': 'ฝีมือของคุณ',
+  'Done.': 'เรียบร้อย',
+  'Say nothing. You score for every person who cannot work out what it was.': 'เงียบไว้ คุณได้คะแนนจากทุกคนที่เดาไม่ออกว่าเดิมมันคืออะไร',
+  '{0} drew this. You have no idea what it is': '{0} วาดภาพนี้ และคุณไม่รู้ว่ามันคืออะไร',
+  'Add something. Make it unrecognisable.': 'ต่อเติมอะไรก็ได้ ให้ดูไม่ออกว่าเดิมคืออะไร',
+  '{0}% of your ink left': 'เหลือหมึก {0}%',
+  'Out of ink. Hand it over.': 'หมึกหมดแล้ว ส่งภาพได้เลย',
+  'That is all the ink you get, so spend it where it does the most damage. Undo gives it back.': 'หมึกมีเท่านี้ ใช้ตรงที่ป่วนได้เจ็บสุด กดย้อนจะได้หมึกคืน',
+  'Hand it back': 'ส่งคืน',
+
+  // --- wrecking game: guessing and the answer ---
+  'Yours, after they got to it': 'ภาพของคุณ หลังโดนป่วน',
+  'The one you wrecked': 'ภาพที่คุณป่วน',
+  'What is this?': 'นี่คืออะไร?',
+  'They are trying to work out what you drew.': 'ทุกคนกำลังเดาว่าคุณวาดอะไร',
+  'You drew <b>{0}</b>. Say nothing. Waiting on {1}.': 'คุณวาด <b>{0}</b> เงียบไว้นะ รอ{1}',
+  'Your damage is on display.': 'ผลงานป่วนของคุณออกโชว์แล้ว',
+  'It was <b>{0}</b>. Keep quiet and hope they miss it. Waiting on {1}.': 'โจทย์คือ <b>{0}</b> เงียบไว้แล้วลุ้นให้เดาผิด รอ{1}',
+  'Your guess: <b>{0}</b>': 'คำตอบของคุณ: <b>{0}</b>',
+  'Guesses so far': 'คำตอบที่ส่งมาแล้ว',
+  'yours': 'ของคุณ',
+  'What was {0} asked to draw?': '{0} ได้โจทย์ให้วาดอะไร?',
+  'Your best guess': 'เดามาเลย',
+  'You do not have to word it exactly. The person who drew it has the final say.': 'ไม่ต้องพิมพ์ให้ตรงเป๊ะ คนวาดเป็นคนตัดสิน',
+  'Hand in my guess': 'ส่งคำตอบ',
+  'Show the answer now': 'เฉลยเลย',
+  '{0} drew it': '{0} วาด',
+  '{0} drew it, {1} wrecked it': '{0} วาด · {1} ป่วน',
+  'It was': 'เฉลย',
+  '{0} got it': '{0} เดาถูก',
+  '{0} missed': '{0} เดาผิด',
+  'Nobody guessed.': 'ไม่มีใครเดา',
+  'Nobody scored on that one.': 'ภาพนี้ไม่มีใครได้คะแนน',
+  'Next round': 'รอบต่อไป',
+  'Next drawing': 'ภาพต่อไป',
+
+  // --- wrecking game: the artist decides ---
+  'Which of these count?': 'คำตอบไหนนับว่าถูก?',
+  'Tap the ones you will allow. Be generous: it was vandalised. Names are hidden until you are done.': 'แตะคำตอบที่ให้ผ่าน ใจดีหน่อย ภาพมันโดนป่วนมา ชื่อจะถูกซ่อนไว้จนกว่าจะตัดสินเสร็จ',
+  'That is my ruling': 'ตัดสินตามนี้',
+  '{0} is deciding which guesses count.': '{0} กำลังตัดสินว่าคำตอบไหนนับ',
+  'They know what it was meant to be. Argue your case.': 'คนวาดรู้ว่าโจทย์คืออะไร เถียงสู้ได้เลย',
+  'Take the ticks as they are': 'เอาตามที่ติ๊กไว้ตอนนี้',
+
+  // --- spy game ---
+  'You are the odd one out. Everyone else has a different word': 'คุณคือสปาย คนอื่นได้อีกคำหนึ่ง ไม่ใช่คำนี้',
+  'Everyone has this word, except one of you': 'ทุกคนได้คำนี้ ยกเว้นหนึ่งคน',
+  'A round is already going. You are in from the next one.': 'รอบนี้เริ่มไปแล้ว คุณจะได้เล่นรอบถัดไป',
+  'Your turn. One stroke.': 'ตาคุณแล้ว วาดได้เส้นเดียว',
+  '{0} is drawing': '{0} กำลังวาด',
+  'lap {0}': 'วนรอบที่ {0}',
+  '{0} stroke': '{0} เส้น', '{0} strokes': '{0} เส้น',
+  '{0} just added that one.': '{0} เพิ่งวาดเส้นนี้',
+  'Draw something that could pass for whatever they are all drawing. Work out their word if you can.': 'วาดให้เนียนเหมือนรู้ว่าเพื่อนวาดอะไร แล้วพยายามเดาคำของพวกเขาให้ได้',
+  'Show you know the word, but do not make it so obvious that the odd one out can copy you.': 'วาดให้เพื่อนรู้ว่าคุณรู้คำ แต่อย่าชัดจนสปายลอกได้',
+  'Pass it on': 'ส่งต่อ',
+  'Call time': 'พอแล้ว โหวตเลย',
+  'Who had the other word?': 'ใครได้อีกคำหนึ่ง?',
+  'Vote is in. Waiting on {0}.': 'โหวตแล้ว รอ{0}',
+  'Point at somebody.': 'ชี้ตัวมาหนึ่งคน',
+  'They are voting.': 'ทุกคนกำลังโหวต',
+  'Talk it out first. The picture is not going anywhere.': 'คุยกันก่อนได้ ภาพไม่หนีไปไหน',
+  'Count the votes now': 'นับคะแนนโหวตเลย',
+  'They got you': 'โดนจับได้แล้ว',
+  'Last chance: what was their word?': 'โอกาสสุดท้าย: คำของพวกเขาคืออะไร?',
+  'Their word': 'คำของพวกเขา',
+  'Say it in your own words. They decide whether it counts, and if it does you take {0} points off them.': 'พิมพ์ตามที่คิดได้เลย พวกเขาเป็นคนตัดสินว่านับไหม ถ้านับ คุณได้ {0} คะแนน',
+  'Say it': 'ตอบ',
+  'Caught them. Now they get one guess at your word.': 'จับสปายได้แล้ว ตอนนี้สปายมีสิทธิ์เดาคำของพวกคุณหนึ่งครั้ง',
+  'You will be the one to say whether it counts.': 'พวกคุณเป็นคนตัดสินว่านับหรือไม่',
+  'You said': 'คุณตอบว่า',
+  'They are deciding whether that counts.': 'พวกเขากำลังตัดสินว่านับไหม',
+  'The spy says it was': 'สปายตอบว่า',
+  'Close enough?': 'ใกล้เคียงพอไหม?',
+  'Any of you can call it. Whoever taps first settles it, so agree out loud.': 'ใครกดก็ได้ คนกดก่อนเป็นคนตัดสิน ตกลงกันให้ดีก่อนกด',
+  'They got it': 'ให้ผ่าน',
+  'No chance': 'ไม่ผ่าน',
+  '{0} was the spy, and still named your word.': '{0} คือสปาย แถมยังเดาคำถูกอีก',
+  '{0} was the spy, and you got them.': '{0} คือสปาย และโดนจับได้',
+  '{0} took the blame. {1} was the spy.': '{0} โดนใส่ร้าย สปายตัวจริงคือ {1}',
+  'The vote was split. {0} was the spy.': 'คะแนนโหวตแตก สปายคือ {0}',
+  'The word was': 'คำคือ',
+  ' — the spy, drawing “{0}”': ' — สปาย ได้คำว่า “{0}”',
+  '{0} vote': '{0} เสียง', '{0} votes': '{0} เสียง',
+  'Their guess: <b>{0}</b> — close enough.': 'สปายเดาว่า <b>{0}</b> — ถือว่าถูก',
+  'Their guess: <b>{0}</b> — not it.': 'สปายเดาว่า <b>{0}</b> — ไม่ถูก',
+  'Nobody scored.': 'ไม่มีใครได้คะแนน',
+  'Next word': 'คำต่อไป',
+
+  // --- final scores ---
+  '{0} wins': '{0} ชนะ',
+  'Everyone ties': 'เสมอกันหมด',
+  '{0} and {1} tie': '{0} และ {1} เสมอกัน',
+  'Hard to ruin': 'ป่วนยังไงก็ไม่พัง',
+  'Play again': 'เล่นอีก',
+  'Back to lobby': 'กลับล็อบบี้',
+  'Waiting for the host to start another game.': 'รอโฮสต์เริ่มเกมใหม่',
+  'The gallery': 'แกลเลอรี',
+  '{0} was the spy': '{0} คือสปาย',
+  'got away': 'รอดไปได้',
+  '{0}, wrecked by {1}': '{0} วาด · {1} ป่วน',
+  '{0}, nobody got to it': '{0} วาด · ไม่มีใครป่วน',
+  '{0}/{1} got it': 'เดาถูก {0}/{1}'
+};
+
 (() => {
   'use strict';
 
@@ -312,6 +625,10 @@ const WORDS = [
   const INK_LEVELS = [[400, 'A drop'], [650, 'A little'], [900, 'Normal'], [1400, 'Plenty'], [2200, 'Loads']];
   const INK = 900;
   const MAX_ROUNDS = 10;   // the most rounds the host can pick in the lobby
+  // Timed mode: how long people get to draw, and to wreck. 0 is no limit at all.
+  // Add or remove rows freely; the first number is seconds, and 0 must stay in the list.
+  const TIMES = [[0, 'No limit'], [20, '20 seconds'], [30, '30 seconds'], [45, '45 seconds'],
+                 [60, '1 minute'], [90, '90 seconds'], [120, '2 minutes'], [180, '3 minutes']];
   const INKS = ['#33302c', '#4f6fd6', '#e2603f', '#3f9d77'];     // the four pens in the wrecking game
   // Spy mode: one colour per seat, used only when the finished picture is revealed.
   const TEAM = ['#4f6fd6', '#e2603f', '#3f9d77', '#9a6bd8', '#e0a23a', '#2f9bb0', '#d4608c', '#8f867b'];
@@ -323,6 +640,19 @@ const WORDS = [
   const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
   const $app = document.getElementById('app'), $toast = document.getElementById('toast');
+
+  /* ---------------- LANGUAGE ----------------
+     Each player picks English or ไทย on the first page. Inside a room everybody sees the room's
+     language, which is the host's (the host can change it in the lobby). The prompts follow it too. */
+  const TITLE = document.title;
+  let lang = 'en';                                            // my own choice; filled in from storage further down
+  const tongue = () => (view && view.lang) || (G && G.lang) || lang;
+  // tr('Hello {0}', name): the Thai line from TH when the language is Thai, otherwise the English as written.
+  function tr(text, ...args) {
+    const out = tongue() === 'th' && Object.prototype.hasOwnProperty.call(TH, text) ? TH[text] : text;
+    return args.length ? out.replace(/\{(\d)\}/g, (m, i) => i in args ? args[i] : m) : out;
+  }
+  const count = (k, one, many) => tr('{0} ' + (k === 1 ? one : many), k);     // "1 round", "3 rounds", "3 รอบ"
   const load = (store, k) => { try { return window[store].getItem(k); } catch (e) { return null; } };
   const save = (store, k, v) => { try { window[store].setItem(k, v); } catch (e) {} };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -359,6 +689,7 @@ const WORDS = [
   let view = null;     // what this player is allowed to see
   let busy = '', homeErr = '', lost = false, joinTimer = null;
   let draft = '', selKey = '';
+  lang = load('localStorage', 'sk_lang') === 'th' ? 'th' : 'en';
   let strokes = [], base = [], pen = 0, thick = 0;      // base = what was already on the paper when I got it
   let rub = false;                                      // true while the eraser is the tool in hand
   let custom = load('localStorage', 'sk_hue') || '';    // the colour last chosen with the colour picker, e.g. "#9a6bd8"
@@ -440,11 +771,12 @@ const WORDS = [
   function createRoom() {
     isHost = true;
     const code = makeCode();
-    busy = 'Creating room…'; render();
+    busy = tr('Creating room…'); render();
     peer = new Peer(PREFIX + code);
     peer.on('open', () => {
       busy = ''; roomCode = code;
-      G = { code, phase: 'lobby', game: 0, rounds: Math.min(MAX_ROUNDS, Math.max(1, parseInt(load('localStorage', 'sk_rounds'), 10) || 1)), ink: pickInk(load('localStorage', 'sk_ink')), round: 0, hostPid: myPid, skip: load('localStorage', 'sk_skip') === '1',
+      G = { code, lang, phase: 'lobby', game: 0, rounds: Math.min(MAX_ROUNDS, Math.max(1, parseInt(load('localStorage', 'sk_rounds'), 10) || 1)), ink: pickInk(load('localStorage', 'sk_ink')), round: 0,
+        tDraw: pickTime(load('localStorage', 'sk_tdraw')), tSab: pickTime(load('localStorage', 'sk_tsab')), until: 0, hostPid: myPid, skip: load('localStorage', 'sk_skip') === '1',
         mode: load('localStorage', 'sk_mode') === 'spy' ? 'spy' : 'wreck',
         deck: [], words: [], ring: [], jobs: {}, sab: {}, queue: [], at: 0, guesses: {}, ok: {}, gallery: [], kicked: [],
         word: '', spyWord: '', spy: null, canvas: [], turn: 0, lap: 0, votes: {}, accused: null, spyGuess: '', caught: false, stole: false,
@@ -463,7 +795,7 @@ const WORDS = [
     });
     peer.on('error', err => {
       if (err.type === 'unavailable-id') { peer.destroy(); createRoom(); }
-      else if (!G) { peer.destroy(); busy = ''; homeErr = 'Could not reach the connection server. Check your internet and try again.'; render(); }
+      else if (!G) { peer.destroy(); busy = ''; homeErr = tr('Could not reach the connection server. Check your internet and try again.'); render(); }
     });
     peer.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
   }
@@ -513,20 +845,21 @@ const WORDS = [
   // A round: everyone draws at once, then everyone wrecks the drawing of the person before them.
   function startRound() {
     const live = G.players.filter(p => p.connected);
-    if (live.length < MIN_PLAYERS) { G.phase = 'lobby'; G.players = live; toastAll('Not enough players left. Back to the lobby.'); sync(); return; }
+    if (live.length < MIN_PLAYERS) { G.phase = 'lobby'; G.players = live; toastAll(tr('Not enough players left. Back to the lobby.')); sync(); return; }
     G.round++; G.players.forEach(p => { p.gain = 0; });
     G.ring = shuffle(live.map(p => p.pid));
     if (G.mode === 'spy') {
       // Everyone is told the same word. One of them is told a different one, and told that they are the odd one out.
-      G.word = drawPrompt(WORDS, 'words');
-      do { G.spyWord = drawPrompt(WORDS, 'words'); } while (G.spyWord === G.word);
+      const words = G.lang === 'th' ? WORDS_TH : WORDS;
+      G.word = drawPrompt(words, 'words');
+      do { G.spyWord = drawPrompt(words, 'words'); } while (G.spyWord === G.word);
       G.spy = G.ring[Math.floor(Math.random() * G.ring.length)];
       G.canvas = []; G.turn = 0; G.lap = 0; G.votes = {}; G.accused = null; G.spyGuess = ''; G.caught = false; G.stole = false;
       G.phase = 'spydraw';
       sync(); return;
     }
     G.jobs = {}; G.sab = {}; G.queue = []; G.at = 0; G.guesses = {};
-    G.ring.forEach(pid => { G.jobs[pid] = { prompt: drawPrompt(PROMPTS, 'deck'), art: null }; });
+    G.ring.forEach(pid => { G.jobs[pid] = { prompt: drawPrompt(G.lang === 'th' ? PROMPTS_TH : PROMPTS, 'deck'), art: null }; });
     G.phase = 'draw';
     sync();
   }
@@ -590,7 +923,7 @@ const WORDS = [
     G.guesses = {}; G.ok = {};
     G.players.forEach(p => { p.gain = 0; });
     G.phase = 'guess';
-    if (!guessers().length) { toastAll('Nobody left to guess that one.'); nextArt(); return; }
+    if (!guessers().length) { toastAll(tr('Nobody left to guess that one.')); nextArt(); return; }
     maybeReveal();
   }
 
@@ -624,6 +957,30 @@ const WORDS = [
     nextRound();
   }
   function pickInk(v) { v = parseInt(v, 10); return INK_LEVELS.some(l => l[0] === v) ? v : INK; }
+  function pickTime(v) { v = parseInt(v, 10); return TIMES.some(l => l[0] === v) ? v : 0; }
+
+  /* ---------------- THE CLOCK (host only) ----------------
+     Only the drawing and the wrecking are timed, and only if the host asked for it.
+     The host owns the deadline; everybody else is sent the seconds left on every update
+     and counts down from that, so nobody's clock can drift far. */
+  let tick = null, tickFor = '';
+  function runClock() {
+    const want = G.phase === 'draw' ? (G.tDraw || 0) : G.phase === 'sab' ? (G.tSab || 0) : 0;
+    const key = G.game + ':' + G.round + ':' + G.phase;
+    if (!want) { clearTimeout(tick); tick = null; tickFor = ''; G.until = 0; return; }
+    if (tickFor === key) return;                                  // already counting down for this phase
+    clearTimeout(tick);
+    tickFor = key; G.until = Date.now() + want * 1000;
+    tick = setTimeout(timeUp, want * 1000 + 600);                 // a moment's grace for the last hand-in to arrive
+  }
+  function timeUp() {
+    tick = null; tickFor = '';
+    if (!G) return;
+    if (G.phase === 'draw') { toastAll(tr('Time is up.')); maybeSab(true); }
+    else if (G.phase === 'sab') { toastAll(tr('Time is up.')); maybeShow(true); }
+    else return;
+    sync();
+  }
   function nextRound() { if (G.round < G.rounds) startRound(); else G.phase = 'gameover'; }
 
   // Every player action lands here (the host's own actions too).
@@ -635,8 +992,14 @@ const WORDS = [
       case 'rounds':
         if (amHost && G.phase === 'lobby') { G.rounds = Math.min(MAX_ROUNDS, Math.max(1, parseInt(msg.rounds, 10) || 1)); sync(); }
         break;
+      case 'time':                              // host: how long to draw, and how long to wreck
+        if (amHost && G.phase === 'lobby') { if (msg.which === 'sab') G.tSab = pickTime(msg.secs); else G.tDraw = pickTime(msg.secs); sync(); }
+        break;
       case 'ink':
         if (amHost && G.phase === 'lobby') { G.ink = pickInk(msg.ink); sync(); }
+        break;
+      case 'lang':                              // host: switch the room between English and Thai. The decks are dealt again in the new language.
+        if (amHost && G.phase === 'lobby') { G.lang = msg.lang === 'th' ? 'th' : 'en'; G.deck = []; G.words = []; sync(); }
         break;
       case 'mode':
         if (amHost && G.phase === 'lobby') { G.mode = msg.mode === 'spy' ? 'spy' : 'wreck'; sync(); }
@@ -747,7 +1110,8 @@ const WORDS = [
   function viewFor(pid) {
     const ph = G.phase;
     const v = {
-      code: G.code, phase: ph, game: G.game, rounds: G.rounds, round: G.round, you: pid, hostPid: G.hostPid, skip: !!G.skip, mode: G.mode, ink: G.ink || INK,
+      code: G.code, lang: G.lang === 'th' ? 'th' : 'en', phase: ph, game: G.game, rounds: G.rounds, round: G.round, you: pid, hostPid: G.hostPid, skip: !!G.skip, mode: G.mode, ink: G.ink || INK, tDraw: G.tDraw || 0, tSab: G.tSab || 0,
+      left: G.until ? Math.max(0, Math.ceil((G.until - Date.now()) / 1000)) : -1,
       players: G.players.map(p => ({
         pid: p.pid, name: p.name, score: p.score, connected: p.connected, gain: (ph === 'reveal' || ph === 'spyreveal') ? p.gain : 0,
         done: ph === 'judge' ? p.pid !== cur()
@@ -792,6 +1156,9 @@ const WORDS = [
     } else if (ph === 'guess' || ph === 'judge' || ph === 'reveal') {
       const owner = cur(), sab = wrecker(owner), open = ph === 'reveal', prompt = G.jobs[owner].prompt;
       const mine = pid === owner, wrecked = pid === sab;
+      // Anyone who can no longer guess may read the guesses that are in. People still thinking see
+      // only who has handed in, so nobody can copy an answer.
+      const sealed = mine || wrecked || G.guesses[pid] !== undefined;
       v.show = {
         artist: owner, saboteur: G.sab[owner] ? sab : null, n: G.at + 1, of: G.queue.length,
         last: G.at + 1 >= G.queue.length && G.round >= G.rounds,
@@ -799,6 +1166,9 @@ const WORDS = [
         before: open ? G.jobs[owner].art : null,
         prompt: open || mine || wrecked ? prompt : null,
         mine: G.guesses[pid] === undefined ? null : G.guesses[pid],
+        // the room at a glance, so nobody is left wondering what everyone is waiting for
+        who: ph === 'guess' ? guessers().map(p => ({ name: p.name, in: G.guesses[p.pid] !== undefined })) : [],
+        sofar: ph === 'guess' && sealed ? Object.keys(G.guesses).map(k => ({ text: G.guesses[k], me: k === pid })) : [],
         // While the artist is deciding, the guesses are shown without names so the call is on the words alone.
         judging: ph === 'judge' ? Object.keys(G.guesses).map(k => ({ pid: k, text: G.guesses[k], ok: !!G.ok[k] })) : [],
         role: mine ? 'artist' : wrecked ? 'saboteur' : 'guesser',
@@ -808,9 +1178,10 @@ const WORDS = [
     } else if (ph === 'gameover') v.gallery = G.gallery;
     return v;
   }
-  const nameSafe = pid => { const p = P(pid); return p ? p.name : 'Someone'; };
+  const nameSafe = pid => { const p = P(pid); return p ? p.name : tr('Someone'); };
 
   function sync() {
+    runClock();
     G.players.forEach(p => { if (p.conn && p.conn.open) { try { p.conn.send({ t: 'state', v: viewFor(p.pid) }); } catch (e) {} } });
     view = viewFor(myPid);
     render();
@@ -823,13 +1194,13 @@ const WORDS = [
   /* ---------------- GUEST ---------------- */
   function joinRoom(code) {
     isHost = false; roomCode = code;
-    busy = 'Joining ' + code + '…'; render();
+    busy = tr('Joining {0}…', code); render();
     peer = new Peer();
-    joinTimer = setTimeout(() => joinFail('Could not find that room. Check the code and make sure the host still has the game open.'), 15000);
+    joinTimer = setTimeout(() => joinFail(tr('Could not find that room. Check the code and make sure the host still has the game open.')), 15000);
     peer.on('open', () => connectHost());
     peer.on('error', err => {
-      if (err.type === 'peer-unavailable') { if (view) { lost = true; render(true); } else joinFail('No room with that code. Check it and try again.'); }
-      else if (!view) joinFail('Connection problem. Check your internet and try again.');
+      if (err.type === 'peer-unavailable') { if (view) { lost = true; render(true); } else joinFail(tr('No room with that code. Check it and try again.')); }
+      else if (!view) joinFail(tr('Connection problem. Check your internet and try again.'));
     });
     peer.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
   }
@@ -844,8 +1215,8 @@ const WORDS = [
         clearTimeout(joinTimer); busy = ''; const was = lost; lost = false;
         if (!view) setRoomUrl(roomCode);
         view = msg.v; render(was);
-      } else if (msg.t === 'full') joinFail('That room is full.');
-      else if (msg.t === 'kicked') joinFail('The host removed you from the room.');
+      } else if (msg.t === 'full') joinFail(tr('That room is full.'));
+      else if (msg.t === 'kicked') joinFail(tr('The host removed you from the room.'));
       else if (msg.t === 'toast') toast(msg.text);
     });
     conn.on('close', () => { if (conn === hostConn && view) { lost = true; render(true); } });
@@ -867,6 +1238,30 @@ const WORDS = [
   function setRoomUrl(code) { try { history.replaceState(null, '', location.pathname + '?room=' + code); } catch (e) {} }
   const shareUrl = () => location.origin + location.pathname + '?room=' + view.code;
 
+  /* The countdown on screen. It is set from the host's figure on every update and ticks on its own
+     in between. When it reaches zero it hands in whatever is on the pad, so nothing is lost. */
+  let clockEnd = 0, clockTimer = null;
+  const mmss = k => Math.floor(k / 60) + ':' + String(k % 60).padStart(2, '0');
+  function setClock() {
+    clearInterval(clockTimer); clockTimer = null;
+    if (!view || !(view.left >= 0)) { clockEnd = 0; return; }
+    clockEnd = Date.now() + view.left * 1000;
+    showClock();
+    clockTimer = setInterval(showClock, 250);
+  }
+  function showClock() {
+    const k = Math.max(0, Math.ceil((clockEnd - Date.now()) / 1000));
+    const el = $app.querySelector('.clock');
+    if (el) { el.textContent = mmss(k); el.classList.toggle('low', k <= 10); }
+    if (k <= 0) { clearInterval(clockTimer); clockTimer = null; handItIn(); }
+  }
+  // Out of time: send what they have, if they have anything and have not handed in already.
+  function handItIn() {
+    if (!view || !strokes.length) return;
+    if (view.phase === 'draw' && view.draw.prompt && !view.draw.mine) act({ t: 'art', art: strokes });
+    else if (view.phase === 'sab' && view.sab.art && !view.sab.mine) act({ t: 'sab', art: strokes });
+  }
+
   let toastTimer = null;
   function toast(text) {
     $toast.textContent = text; $toast.classList.add('show');
@@ -874,8 +1269,8 @@ const WORDS = [
     toastTimer = setTimeout(() => $toast.classList.remove('show'), 3500);
   }
 
-  const people = n => n + ' more ' + (n === 1 ? 'person' : 'people');
-  const nameOf = pid => { const p = view.players.find(x => x.pid === pid); return p ? p.name : 'Someone'; };
+  const people = k => tr(k === 1 ? '{0} more person' : '{0} more people', k);
+  const nameOf = pid => { const p = view.players.find(x => x.pid === pid); return p ? p.name : tr('Someone'); };
 
   function artFor(k) {
     const v = view;
@@ -892,6 +1287,8 @@ const WORDS = [
   function paintAll() { $app.querySelectorAll('canvas[data-art]').forEach(c => paint(c, artFor(c.dataset.art) || [], c.dataset.pal === 'team' ? TEAM : null)); }
 
   function render(force) {
+    if (document.documentElement.lang !== tongue()) document.documentElement.lang = tongue();
+    document.title = tr(TITLE);
     if (!view) { $app.innerHTML = homeHTML(); return; }
     const key = view.game + ':' + view.round + ':' + view.phase + ':' + (view.show ? view.show.n : '');
     const same = key === selKey;
@@ -910,7 +1307,7 @@ const WORDS = [
     const mid = ((view.phase === 'draw' && view.draw.prompt && !view.draw.mine) ||
                  (view.phase === 'sab' && view.sab.art && !view.sab.mine)) && document.getElementById('pad') ||
                 (view.phase === 'guess' && view.show.role === 'guesser' && view.show.mine === null && document.getElementById('answer'));
-    if (same && !force && mid) { redrawScores(); return; }
+    if (same && !force && mid) { redrawScores(); redrawWaitlist(); setClock(); return; }
     let html = view.phase === 'lobby' ? lobbyHTML()
       : view.phase === 'gameover' ? overHTML()
       : view.phase === 'spydraw' ? spyDrawHTML()
@@ -922,11 +1319,12 @@ const WORDS = [
       : view.phase === 'judge' ? judgeHTML()
       : view.phase === 'sab' ? sabHTML() : showHTML();
     if (lost) {
-      html += '<div class="overlay"><div class="dialog"><h2>Connection lost</h2><p>The link to the host dropped. If the host closed the game, the room is gone.</p>' +
-        '<div class="row"><button class="btn primary" data-act="reconnect">Try to reconnect</button><button class="btn" data-act="leave">Leave</button></div></div></div>';
+      html += '<div class="overlay"><div class="dialog"><h2>' + tr('Connection lost') + '</h2><p>' + tr('The link to the host dropped. If the host closed the game, the room is gone.') + '</p>' +
+        '<div class="row"><button class="btn primary" data-act="reconnect">' + tr('Try to reconnect') + '</button><button class="btn" data-act="leave">' + tr('Leave') + '</button></div></div></div>';
     }
     $app.innerHTML = html;
     paintAll();
+    setClock();
     const padEl = document.getElementById('pad'); if (padEl) wirePad(padEl);
     const box = document.getElementById('answer'); if (box && !same) box.focus();
   }
@@ -948,7 +1346,7 @@ const WORDS = [
       const rail = $app.querySelector('.tank .rail i'); if (rail) rail.style.width = Math.round(pc * 100) + '%';
       const tank = $app.querySelector('.tank'); if (tank) tank.classList.toggle('dry', left() <= 0);
       const say = $app.querySelector('.tank p');
-      if (say) say.textContent = left() <= 0 ? 'Out of ink. Hand it over.' : Math.round(pc * 100) + '% of your ink left';
+      if (say) say.textContent = left() <= 0 ? tr('Out of ink. Hand it over.') : tr('{0}% of your ink left', Math.round(pc * 100));
     };
     canvas.addEventListener('pointerdown', e => {
       e.preventDefault();
@@ -976,115 +1374,142 @@ const WORDS = [
   }
 
   function homeHTML() {
-    const dis = busy ? ' disabled' : '';
+    const dis = busy ? ' disabled' : '', th = tongue() === 'th';
+    const pic = (k, alt, extra) => '<div class="pic' + (extra || '') + ' ' + k + '" role="img" aria-label="' + esc(tr(alt)) + '"></div>';
     return '<main class="home">' +
-      '<h1 class="logo">Sketch<i>y</i>.</h1>' +
-      '<p class="tag">Draw it. Wreck theirs. Work out what it was.</p>' +
-      '<label class="field"><span>Your name</span><input id="name" maxlength="16" autocomplete="off" placeholder="e.g. Sam" value="' + esc(myName) + '"' + dis + '></label>' +
-      '<button class="btn primary big" data-act="create"' + dis + '>Create a room</button>' +
-      '<div class="or"><span>or join with a code</span></div>' +
-      '<div class="joinrow"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Room code" value="' + esc(roomCode) + '"' + dis + '>' +
-      '<button class="btn big" data-act="join"' + dis + '>Join</button></div>' +
+      '<div class="lang" role="group" aria-label="Language / ภาษา">' +
+        '<button data-act="lang" data-l="en" class="' + (th ? '' : 'on') + '">EN</button>' +
+        '<button data-act="lang" data-l="th" class="' + (th ? 'on' : '') + '">ไทย</button></div>' +
+      (th ? '<h1 class="logo th">ต่อเติม<br>เสริม<i>ภาพ</i></h1>' : '<h1 class="logo">Sketch<i>y</i>.</h1>') +
+      '<p class="tag">' + tr('Draw it. Wreck theirs. Work out what it was.') + '</p>' +
+      '<label class="field"><span>' + tr('Your name') + '</span><input id="name" maxlength="16" autocomplete="off" placeholder="' + tr('e.g. Sam') + '" value="' + esc(myName) + '"' + dis + '></label>' +
+      '<button class="btn primary big" data-act="create"' + dis + '>' + tr('Create a room') + '</button>' +
+      '<div class="or"><span>' + tr('or join with a code') + '</span></div>' +
+      '<div class="joinrow"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + tr('Room code') + '" value="' + esc(roomCode) + '"' + dis + '>' +
+      '<button class="btn big" data-act="join"' + dis + '>' + tr('Join') + '</button></div>' +
       (busy ? '<p class="note">' + esc(busy) + '</p>' : '') + (homeErr ? '<p class="err">' + esc(homeErr) + '</p>' : '') +
-      '<h2 class="howh">How to play</h2>' +
-      '<div class="step"><b>1</b><p>Everyone secretly gets something to draw. Mali gets <i>a cat wearing sunglasses</i>.</p></div>' +
-      '<div class="pic demo cat0" role="img" aria-label="A cat in sunglasses"></div>' +
-      '<div class="step"><b>2</b><p>Her drawing goes to Moji, who is not told what it is. She gets a little ink to throw everyone off.</p></div>' +
-      '<div class="pair"><figure><div class="pic cat0" role="img" aria-label="The same cat"></div><figcaption>before</figcaption></figure>' +
-        '<figure><div class="pic cat1" role="img" aria-label="The cat with a mane and a tufted tail added, so it looks like a lion"></div><figcaption>after</figcaption></figure></div>' +
-      '<div class="step"><b>3</b><p>Everyone else says what they think it started as.</p></div>' +
-      '<ul class="guesses"><li class="miss">lion with big eyes<span>Jasmine missed</span></li></ul>' +
-      '<ul class="gains"><li>Moji <b>+' + SPOIL + '</b></li></ul>' +
-      '<div class="step"><b>4</b><p>Fooled them, so the saboteur scores. But get it right and it is ' + FIND + ' to the guesser and ' + ART + ' to whoever drew it:</p></div>' +
-      '<div class="pair"><figure><div class="pic tent0" role="img" aria-label="A tent"></div><figcaption>Emily drew a tent</figcaption></figure>' +
-        '<figure><div class="pic tent1" role="img" aria-label="The tent with walls and a door added, so it looks like a house"></div><figcaption>Mali wrecked it</figcaption></figure></div>' +
-      '<ul class="guesses"><li class="hit">a very tall tent<span>Jasmine got it</span></li></ul>' +
-      '<ul class="gains"><li>Jasmine <b>+' + FIND + '</b></li><li>Emily <b>+' + ART + '</b></li></ul>' +
-      '<div class="step"><b>5</b><p>Whoever drew it decides which guesses count, so the wording does not have to be exact.</p></div>' +
-      '<p class="fine"><b>Spy</b> is the other game in here: you all get the same word except one of you, you share one picture a stroke at a time, and then you work out who had the odd word.</p>' +
-      '<p class="fine">' + MIN_PLAYERS + ' to ' + MAX_PLAYERS + ' players, each on their own phone or laptop.</p>' +
+      '<h2 class="howh">' + tr('How to play') + '</h2>' +
+      '<div class="step"><b>1</b><p>' + tr('Everyone secretly gets something to draw. {0} gets <i>{1}</i>.', tr('Mali'), tr('a cat wearing sunglasses')) + '</p></div>' +
+      pic('cat0', 'A cat in sunglasses', ' demo') +
+      '<div class="step"><b>2</b><p>' + tr('Her drawing goes to {0}, who is not told what it is. She gets a little ink to throw everyone off.', tr('Moji')) + '</p></div>' +
+      '<div class="pair"><figure>' + pic('cat0', 'The same cat') + '<figcaption>' + tr('before') + '</figcaption></figure>' +
+        '<figure>' + pic('cat1', 'The cat with a mane and a tufted tail added, so it looks like a lion') + '<figcaption>' + tr('after') + '</figcaption></figure></div>' +
+      '<div class="step"><b>3</b><p>' + tr('Everyone else says what they think it started as.') + '</p></div>' +
+      '<ul class="guesses"><li class="miss">' + tr('lion with big eyes') + '<span>' + tr('{0} missed', tr('Jasmine')) + '</span></li></ul>' +
+      '<ul class="gains"><li>' + tr('Moji') + ' <b>+' + SPOIL + '</b></li></ul>' +
+      '<div class="step"><b>4</b><p>' + tr('Fooled them, so the saboteur scores. But get it right and it is {0} to the guesser and {1} to whoever drew it:', FIND, ART) + '</p></div>' +
+      '<div class="pair"><figure>' + pic('tent0', 'A tent') + '<figcaption>' + tr('{0} drew a tent', tr('Emily')) + '</figcaption></figure>' +
+        '<figure>' + pic('tent1', 'The tent with walls and a door added, so it looks like a house') + '<figcaption>' + tr('{0} wrecked it', tr('Mali')) + '</figcaption></figure></div>' +
+      '<ul class="guesses"><li class="hit">' + tr('a very tall tent') + '<span>' + tr('{0} got it', tr('Jasmine')) + '</span></li></ul>' +
+      '<ul class="gains"><li>' + tr('Jasmine') + ' <b>+' + FIND + '</b></li><li>' + tr('Emily') + ' <b>+' + ART + '</b></li></ul>' +
+      '<div class="step"><b>5</b><p>' + tr('Whoever drew it decides which guesses count, so the wording does not have to be exact.') + '</p></div>' +
+      '<p class="fine">' + tr('<b>Spy</b> is the other game in here: you all get the same word except one of you, you share one picture a stroke at a time, and then you work out who had the odd word.') + '</p>' +
+      '<p class="fine">' + tr('{0} to {1} players, each on their own phone or laptop.', MIN_PLAYERS, MAX_PLAYERS) + '</p>' +
       '</main>';
   }
 
   function lobbyHTML() {
     const v = view, amHost = v.you === v.hostPid, n = v.players.length;
-    const inks = INK_LEVELS.map(l => '<option value="' + l[0] + '"' + (l[0] === v.ink ? ' selected' : '') + '>' + esc(l[1]) + '</option>').join('');
+    const inks = INK_LEVELS.map(l => '<option value="' + l[0] + '"' + (l[0] === v.ink ? ' selected' : '') + '>' + esc(tr(l[1])) + '</option>').join('');
+    const times = which => TIMES.map(l => '<option value="' + l[0] + '"' + (l[0] === (which === 'sab' ? v.tSab : v.tDraw) ? ' selected' : '') + '>' + esc(tr(l[1])) + '</option>').join('');
     const rounds = Array.from({ length: MAX_ROUNDS }, (x, i) => i + 1).map(g => '<option value="' + g + '"' + (g === v.rounds ? ' selected' : '') + '>' + g + '</option>').join('');
     return '<main class="lobby">' +
-      '<p class="eyebrow">Room code</p><div class="code">' + esc(v.code) + '</div>' +
-      '<button class="btn small" data-act="copy">Copy invite link</button>' +
-      '<h2>Players <span class="dim">' + n + '/' + MAX_PLAYERS + '</span></h2>' +
-      '<ul class="plist">' + v.players.map(p => '<li>' + esc(p.name) + (p.pid === v.hostPid ? ' <em>host</em>' : '') + (p.pid === v.you ? ' <em>you</em>' : '') +
-        (amHost && p.pid !== v.hostPid ? '<button class="kick" data-act="kick" data-pid="' + esc(p.pid) + '" aria-label="Remove ' + esc(p.name) + '">Remove</button>' : '') + '</li>').join('') + '</ul>' +
+      '<p class="eyebrow">' + tr('Room code') + '</p><div class="code">' + esc(v.code) + '</div>' +
+      '<button class="btn small" data-act="copy">' + tr('Copy invite link') + '</button>' +
+      '<h2>' + tr('Players') + ' <span class="dim">' + n + '/' + MAX_PLAYERS + '</span></h2>' +
+      '<ul class="plist">' + v.players.map(p => '<li>' + esc(p.name) + (p.pid === v.hostPid ? ' <em>' + tr('host') + '</em>' : '') + (p.pid === v.you ? ' <em>' + tr('you') + '</em>' : '') +
+        (amHost && p.pid !== v.hostPid ? '<button class="kick" data-act="kick" data-pid="' + esc(p.pid) + '" aria-label="' + esc(tr('Remove {0}', p.name)) + '">' + tr('Remove') + '</button>' : '') + '</li>').join('') + '</ul>' +
       (amHost
-        ? '<label class="field inline"><span>Game</span><select id="mode">' +
-            '<option value="wreck"' + (v.mode === 'wreck' ? ' selected' : '') + '>Wreck it</option>' +
-            '<option value="spy"' + (v.mode === 'spy' ? ' selected' : '') + '>Spy</option></select></label>' +
-          '<label class="field inline"><span>Rounds</span><select id="rounds">' + rounds + '</select></label>' +
-          (v.mode === 'wreck' ? '<label class="field inline"><span>Ink for wrecking</span><select id="ink">' + inks + '</select></label>' : '') +
-          '<div class="field"><div class="packs"><label class="tick"><input type="checkbox" id="skip"' + (v.skip ? ' checked' : '') + '>Allow skipping<em>host can carry on without waiting</em></label></div></div>' +
-          '<button class="btn primary big" data-act="start"' + (n < MIN_PLAYERS ? ' disabled' : '') + '>' + (n < MIN_PLAYERS ? 'Need ' + (MIN_PLAYERS - n) + ' more player' + (MIN_PLAYERS - n > 1 ? 's' : '') : 'Start drawing') + '</button>' +
-          '<p class="fine">Keep this tab open. You are hosting, so the room closes if you leave.</p>'
-        : '<p class="note">Waiting for the host to start. ' + (v.mode === 'spy' ? 'Spy' : 'Wreck it') + ', ' + v.rounds + ' round' + (v.rounds === 1 ? '' : 's') + '.</p>') +
+        ? '<label class="field inline"><span>' + tr('Language') + '</span><select id="lang">' +
+            '<option value="en"' + (v.lang === 'th' ? '' : ' selected') + '>English</option>' +
+            '<option value="th"' + (v.lang === 'th' ? ' selected' : '') + '>ไทย</option></select></label>' +
+          '<label class="field inline"><span>' + tr('Game') + '</span><select id="mode">' +
+            '<option value="wreck"' + (v.mode === 'wreck' ? ' selected' : '') + '>' + tr('Wreck it') + '</option>' +
+            '<option value="spy"' + (v.mode === 'spy' ? ' selected' : '') + '>' + tr('Spy') + '</option></select></label>' +
+          '<label class="field inline"><span>' + tr('Rounds') + '</span><select id="rounds">' + rounds + '</select></label>' +
+          (v.mode === 'wreck' ? '<label class="field inline"><span>' + tr('Ink for wrecking') + '</span><select id="ink">' + inks + '</select></label>' +
+            '<label class="field inline"><span>' + tr('Time to draw') + '</span><select id="tdraw">' + times('draw') + '</select></label>' +
+            '<label class="field inline"><span>' + tr('Time to wreck') + '</span><select id="tsab">' + times('sab') + '</select></label>' : '') +
+          '<div class="field"><div class="packs"><label class="tick"><input type="checkbox" id="skip"' + (v.skip ? ' checked' : '') + '>' + tr('Allow skipping') + '<em>' + tr('host can carry on without waiting') + '</em></label></div></div>' +
+          '<button class="btn primary big" data-act="start"' + (n < MIN_PLAYERS ? ' disabled' : '') + '>' + (n < MIN_PLAYERS ? tr(MIN_PLAYERS - n > 1 ? 'Need {0} more players' : 'Need {0} more player', MIN_PLAYERS - n) : tr('Start drawing')) + '</button>' +
+          '<p class="fine">' + tr('Keep this tab open. You are hosting, so the room closes if you leave.') + '</p>'
+        : '<p class="note">' + tr('Waiting for the host to start. {0}, {1}.', tr(v.mode === 'spy' ? 'Spy' : 'Wreck it'), count(v.rounds, 'round', 'rounds')) + '</p>') +
       '</main>';
   }
 
   let armed = null, armTimer = null;       // host: the player whose × has been tapped once
   const redrawScores = () => { const el = $app.querySelector('.scores'); if (el) el.outerHTML = scoresHTML(); };
+  // While somebody is typing their guess the screen is left alone, or their words would be wiped.
+  // The tally of who has handed in still has to keep up, so patch that one list in place.
+  const redrawWaitlist = () => {
+    const el = $app.querySelector('.waitlist'), who = view.show && view.show.who;
+    if (el && who && who.length) el.outerHTML = whoHTML(who);
+  };
   function scoresHTML() {
     const v = view, amHost = v.you === v.hostPid, star = v.show ? v.show.artist : null;
-    const x = p => !amHost || p.pid === v.hostPid ? '' : '<button class="xkick' + (armed === p.pid ? ' arm' : '') + '" data-act="xkick" data-pid="' + esc(p.pid) + '" aria-label="Remove ' + esc(p.name) + '">' + (armed === p.pid ? 'Remove?' : '×') + '</button>';
+    const x = p => !amHost || p.pid === v.hostPid ? '' : '<button class="xkick' + (armed === p.pid ? ' arm' : '') + '" data-act="xkick" data-pid="' + esc(p.pid) + '" aria-label="' + esc(tr('Remove {0}', p.name)) + '">' + (armed === p.pid ? tr('Remove?') : '×') + '</button>';
     return '<ul class="scores">' + v.players.map(p =>
       '<li class="' + (p.pid === star ? 'star ' : '') + (p.connected ? '' : 'off ') + (p.pid === v.you ? 'me' : '') + '">' +
       '<span class="nm">' + esc(p.name) + '</span>' + x(p) + (v.phase !== 'reveal' && p.done ? '<span class="mk">✓</span>' : '') + '<b>' + p.score + '</b></li>').join('') + '</ul>';
   }
-  const barHTML = right => '<header class="bar"><span>Room <b>' + esc(view.code) + '</b></span><span>' + right + '</span></header>';
+  const barHTML = right => '<header class="bar"><span>' + tr('Room') + ' <b>' + esc(view.code) + '</b></span>' +
+    (view.left >= 0 ? '<span class="clock" role="timer">' + mmss(view.left) + '</span>' : '') +
+    '<span>' + right + '</span></header>';
   const frame = (right, body, action) => barHTML(right) + scoresHTML() + '<main class="stage">' + body + '<div class="action">' + (action || '') + '</div></main>';
+  const roundOf = what => tr('Round {0} of {1}', view.round, view.rounds) + (what ? ' · ' + tr(what) : '');
+  const waitingOn = n => tr('Waiting on {0}.', people(n));
+  // Who has handed in and who has not. Shown to everybody while the guesses come in.
+  const whoHTML = who => '<ul class="waitlist">' + who.map(x =>
+    '<li class="' + (x.in ? 'in' : '') + '">' + esc(x.name) + '</li>').join('') + '</ul>';
+  // The guesses themselves, with no names on them: the artist is about to judge them on the words alone.
+  const blindHTML = (list, head) => '<p class="by">' + tr(head) + '</p><ul class="guesses">' + list.map(g =>
+    '<li class="' + (g.ok ? 'hit' : '') + '">' + esc(g.text) + (g.me ? '<span>' + tr('yours') + '</span>' : '') + '</li>').join('') + '</ul>';
+  const padHTML = () => '<canvas class="art" id="pad" data-art="pad" aria-label="' + tr('Drawing pad') + '"></canvas>';
   // The row of pens. The last round button opens the phone's or computer's own colour picker.
   const toolsHTML = () => '<div class="tools">' +
-    INKS.map((c, i) => '<button class="ink' + (!rub && i === pen ? ' on' : '') + '" data-act="pen" data-i="' + i + '" style="background:' + c + '" aria-label="Pen ' + (i + 1) + '"></button>').join('') +
-    '<label class="ink pick' + (!rub && isHex(pen) ? ' on' : '') + (custom ? ' set' : '') + '"' + (custom ? ' style="background:' + custom + '"' : '') + ' aria-label="Pick any colour">' +
+    INKS.map((c, i) => '<button class="ink' + (!rub && i === pen ? ' on' : '') + '" data-act="pen" data-i="' + i + '" style="background:' + c + '" aria-label="' + tr('Pen {0}', i + 1) + '"></button>').join('') +
+    '<label class="ink pick' + (!rub && isHex(pen) ? ' on' : '') + (custom ? ' set' : '') + '"' + (custom ? ' style="background:' + custom + '"' : '') + ' aria-label="' + tr('Pick any colour') + '">' +
       '<input type="color" id="hue" value="' + (custom || '#9a6bd8') + '"></label>' +
     '</div><div class="tools">' +
-    '<button class="tool' + (thick ? ' on' : '') + '" data-act="thick" aria-label="Thick line"><i></i></button>' +
-    '<button class="tool' + (rub ? ' on' : '') + '" data-act="rub">Eraser</button>' +
-    '<span class="gap"></span><button class="tool" data-act="undo">Undo</button><button class="tool" data-act="clear">Clear</button></div>';
+    '<button class="tool' + (thick ? ' on' : '') + '" data-act="thick" aria-label="' + tr('Thick line') + '"><i></i></button>' +
+    '<button class="tool' + (rub ? ' on' : '') + '" data-act="rub">' + tr('Eraser') + '</button>' +
+    '<span class="gap"></span><button class="tool" data-act="undo">' + tr('Undo') + '</button><button class="tool" data-act="clear">' + tr('Clear') + '</button></div>';
 
   function drawHTML() {
     const v = view, d = v.draw, amHost = v.you === v.hostPid;
     let body = '', action = '';
-    if (!d.prompt) body = '<p class="status">Everyone is drawing. You are in from the next round.</p>';
+    if (!d.prompt) body = '<p class="status">' + tr('Everyone is drawing. You are in from the next round.') + '</p>';
     else if (d.mine) {
-      body = '<div class="q"><p>You drew</p><h2>' + esc(d.prompt) + '</h2></div><canvas class="art small" data-art="mine"></canvas>' +
-        '<p class="status">Handed in. ' + (d.waiting ? 'Waiting on ' + people(d.waiting) + '.' : '') + '</p>' +
-        '<p class="tip">Somebody is about to get hold of this and ruin it.</p>';
+      body = '<div class="q"><p>' + tr('You drew') + '</p><h2>' + esc(d.prompt) + '</h2></div><canvas class="art small" data-art="mine"></canvas>' +
+        '<p class="status">' + tr('Handed in.') + ' ' + (d.waiting ? waitingOn(d.waiting) : '') + '</p>' +
+        '<p class="tip">' + tr('Somebody is about to get hold of this and ruin it.') + '</p>';
     } else {
-      body = '<div class="q"><p>Secretly draw</p><h2>' + esc(d.prompt) + '</h2></div>' +
-        '<canvas class="art" id="pad" data-art="pad" aria-label="Drawing pad"></canvas>' + toolsHTML() +
-        '<p class="tip">No letters or numbers. Draw it clearly: it is about to be vandalised, and you score when people still work it out.</p>';
-      action = '<button class="btn primary big" data-act="art"' + (strokes.length ? '' : ' disabled') + '>Hand it in</button>';
+      body = '<div class="q"><p>' + tr('Secretly draw') + '</p><h2>' + esc(d.prompt) + '</h2></div>' +
+        padHTML() + toolsHTML() +
+        '<p class="tip">' + tr('No letters or numbers. Draw it clearly: it is about to be vandalised, and you score when people still work it out.') + '</p>';
+      action = '<button class="btn primary big" data-act="art"' + (strokes.length ? '' : ' disabled') + '>' + tr('Hand it in') + '</button>';
     }
-    if (amHost && v.skip && (d.mine || !d.prompt) && d.waiting > 0) action = '<button class="btn" data-act="skip">Carry on without them</button>';
-    return frame('Round ' + v.round + ' of ' + v.rounds + ' · drawing', body, action);
+    if (amHost && v.skip && (d.mine || !d.prompt) && d.waiting > 0) action = '<button class="btn" data-act="skip">' + tr('Carry on without them') + '</button>';
+    return frame(roundOf('drawing'), body, action);
   }
 
   function sabHTML() {
     const v = view, s = v.sab, amHost = v.you === v.hostPid;
     let body = '', action = '';
-    if (!s.art) body = '<p class="status">Nothing came your way this round. Sit tight.</p>';
+    if (!s.art) body = '<p class="status">' + tr('Nothing came your way this round. Sit tight.') + '</p>';
     else if (s.mine) {
-      body = '<p class="by">Your handiwork</p><canvas class="art small" data-art="pad"></canvas>' +
-        '<p class="status">Done. ' + (s.waiting ? 'Waiting on ' + people(s.waiting) + '.' : '') + '</p>' +
-        '<p class="tip">Say nothing. You score for every person who cannot work out what it was.</p>';
+      body = '<p class="by">' + tr('Your handiwork') + '</p><canvas class="art small" data-art="pad"></canvas>' +
+        '<p class="status">' + tr('Done.') + ' ' + (s.waiting ? waitingOn(s.waiting) : '') + '</p>' +
+        '<p class="tip">' + tr('Say nothing. You score for every person who cannot work out what it was.') + '</p>';
     } else {
-      body = '<div class="q"><p>' + esc(s.by) + ' drew this. You have no idea what it is</p><h2>Add something. Make it unrecognisable.</h2></div>' +
-        '<canvas class="art" id="pad" data-art="pad" aria-label="Drawing pad"></canvas>' + toolsHTML() +
-        '<div class="tank"><div class="rail"><i style="width:100%"></i></div><p>100% of your ink left</p></div>' +
-        '<p class="tip">That is all the ink you get, so spend it where it does the most damage. Undo gives it back.</p>';
-      action = '<button class="btn primary big" data-act="sab"' + (strokes.length ? '' : ' disabled') + '>Hand it back</button>';
+      body = '<div class="q"><p>' + tr('{0} drew this. You have no idea what it is', esc(s.by)) + '</p><h2>' + tr('Add something. Make it unrecognisable.') + '</h2></div>' +
+        padHTML() + toolsHTML() +
+        '<div class="tank"><div class="rail"><i style="width:100%"></i></div><p>' + tr('{0}% of your ink left', 100) + '</p></div>' +
+        '<p class="tip">' + tr('That is all the ink you get, so spend it where it does the most damage. Undo gives it back.') + '</p>';
+      action = '<button class="btn primary big" data-act="sab"' + (strokes.length ? '' : ' disabled') + '>' + tr('Hand it back') + '</button>';
     }
-    if (amHost && v.skip && (s.mine || !s.art) && s.waiting > 0) action = '<button class="btn" data-act="skip">Carry on without them</button>';
-    return frame('Round ' + v.round + ' of ' + v.rounds + ' · wrecking', body, action);
+    if (amHost && v.skip && (s.mine || !s.art) && s.waiting > 0) action = '<button class="btn" data-act="skip">' + tr('Carry on without them') + '</button>';
+    return frame(roundOf('wrecking'), body, action);
   }
 
   function showHTML() {
@@ -1093,82 +1518,84 @@ const WORDS = [
     let body = '', action = '';
 
     if (done) {
-      body = '<p class="by">' + artist + ' drew it' + (s.saboteur ? ', ' + esc(nameOf(s.saboteur)) + ' wrecked it' : '') + '</p>' +
-        (s.saboteur ? '<div class="pair"><figure><canvas class="art" data-art="before"></canvas><figcaption>before</figcaption></figure>' +
-          '<figure><canvas class="art" data-art="show"></canvas><figcaption>after</figcaption></figure></div>'
+      body = '<p class="by">' + (s.saboteur ? tr('{0} drew it, {1} wrecked it', artist, esc(nameOf(s.saboteur))) : tr('{0} drew it', artist)) + '</p>' +
+        (s.saboteur ? '<div class="pair"><figure><canvas class="art" data-art="before"></canvas><figcaption>' + tr('before') + '</figcaption></figure>' +
+          '<figure><canvas class="art" data-art="show"></canvas><figcaption>' + tr('after') + '</figcaption></figure></div>'
           : '<canvas class="art" data-art="show"></canvas>') +
-        '<div class="q"><p>It was</p><h2>' + esc(s.prompt) + '</h2></div>' +
+        '<div class="q"><p>' + tr('It was') + '</p><h2>' + esc(s.prompt) + '</h2></div>' +
         '<ul class="guesses">' + (s.guesses.length ? s.guesses.map(g =>
-          '<li class="' + (g.hit ? 'hit' : 'miss') + '">' + esc(g.text) + '<span>' + esc(nameOf(g.pid)) + (g.hit ? ' got it' : ' missed') + '</span></li>').join('')
-          : '<li>Nobody guessed.</li>') + '</ul>';
+          '<li class="' + (g.hit ? 'hit' : 'miss') + '">' + esc(g.text) + '<span>' + tr(g.hit ? '{0} got it' : '{0} missed', esc(nameOf(g.pid))) + '</span></li>').join('')
+          : '<li>' + tr('Nobody guessed.') + '</li>') + '</ul>';
       const got = v.players.filter(p => p.gain !== 0).sort((a, b) => b.gain - a.gain);
-      body += '<ul class="gains">' + (got.length ? got.map(p => '<li>' + esc(p.name) + ' <b>+' + p.gain + '</b></li>').join('') : '<li>Nobody scored on that one.</li>') + '</ul>';
-      if (amHost) action = '<button class="btn primary big" data-act="next">' + (s.last ? 'See final scores' : s.n >= s.of ? 'Next round' : 'Next drawing') + '</button>';
-      else body += '<p class="tip">Waiting for the host to move on.</p>';
+      body += '<ul class="gains">' + (got.length ? got.map(p => '<li>' + esc(p.name) + ' <b>+' + p.gain + '</b></li>').join('') : '<li>' + tr('Nobody scored on that one.') + '</li>') + '</ul>';
+      if (amHost) action = '<button class="btn primary big" data-act="next">' + tr(s.last ? 'See final scores' : s.n >= s.of ? 'Next round' : 'Next drawing') + '</button>';
+      else body += '<p class="tip">' + tr('Waiting for the host to move on.') + '</p>';
     } else {
-      body = '<p class="by">' + (s.role === 'artist' ? 'Yours, after they got to it' : s.role === 'saboteur' ? 'The one you wrecked' : 'What is this?') + '</p>' +
+      body = '<p class="by">' + tr(s.role === 'artist' ? 'Yours, after they got to it' : s.role === 'saboteur' ? 'The one you wrecked' : 'What is this?') + '</p>' +
         '<canvas class="art" data-art="show"></canvas>';
-      if (s.role === 'artist') body += '<p class="status">They are trying to work out what you drew.</p><p class="tip">You drew <b>' + esc(s.prompt) + '</b>. Say nothing. Waiting on ' + people(s.waiting) + '.</p>';
-      else if (s.role === 'saboteur') body += '<p class="status">Your damage is on display.</p><p class="tip">It was <b>' + esc(s.prompt) + '</b>. Keep quiet and hope they miss it. Waiting on ' + people(s.waiting) + '.</p>';
-      else if (s.mine !== null) body += '<p class="status">Handed in. Waiting on ' + people(s.waiting) + '.</p><p class="mine">Your guess: <b>' + esc(s.mine) + '</b></p>';
+      if (s.role === 'artist') body += '<p class="status">' + tr('They are trying to work out what you drew.') + '</p><p class="tip">' + tr('You drew <b>{0}</b>. Say nothing. Waiting on {1}.', esc(s.prompt), people(s.waiting)) + '</p>';
+      else if (s.role === 'saboteur') body += '<p class="status">' + tr('Your damage is on display.') + '</p><p class="tip">' + tr('It was <b>{0}</b>. Keep quiet and hope they miss it. Waiting on {1}.', esc(s.prompt), people(s.waiting)) + '</p>';
+      else if (s.mine !== null) body += '<p class="status">' + tr('Handed in.') + ' ' + waitingOn(s.waiting) + '</p>';
       else {
-        body += '<p class="status">What was ' + artist + ' asked to draw?</p>' +
-          '<input id="answer" maxlength="' + MAX_LEN + '" autocomplete="off" placeholder="Your best guess" value="' + esc(draft) + '">' +
-          '<p class="tip">You do not have to word it exactly. The person who drew it has the final say.</p>';
-        action = '<button class="btn primary big" data-act="guess"' + (draft.trim() ? '' : ' disabled') + '>Hand in my guess</button>';
+        body += '<p class="status">' + tr('What was {0} asked to draw?', artist) + '</p>' +
+          '<input id="answer" maxlength="' + MAX_LEN + '" autocomplete="off" placeholder="' + tr('Your best guess') + '" value="' + esc(draft) + '">' +
+          '<p class="tip">' + tr('You do not have to word it exactly. The person who drew it has the final say.') + '</p>';
+        action = '<button class="btn primary big" data-act="guess"' + (draft.trim() ? '' : ' disabled') + '>' + tr('Hand in my guess') + '</button>';
       }
-      if (amHost && v.skip && s.role !== 'guesser' && s.waiting > 0) action = '<button class="btn" data-act="skip">Show the answer now</button>';
-      else if (amHost && v.skip && s.mine !== null && s.waiting > 0) action = '<button class="btn" data-act="skip">Show the answer now</button>';
+      if (s.who.length) body += whoHTML(s.who);
+      if (s.sofar.length) body += blindHTML(s.sofar, 'Guesses so far');
+      if (amHost && v.skip && s.role !== 'guesser' && s.waiting > 0) action = '<button class="btn" data-act="skip">' + tr('Show the answer now') + '</button>';
+      else if (amHost && v.skip && s.mine !== null && s.waiting > 0) action = '<button class="btn" data-act="skip">' + tr('Show the answer now') + '</button>';
     }
-    return frame('Drawing ' + s.n + ' of ' + s.of, body, action);
+    return frame(tr('Drawing {0} of {1}', s.n, s.of), body, action);
   }
 
   /* ---------------- SPY MODE SCREENS ---------------- */
   const dot = i => '<span class="dot" style="background:' + TEAM[i % TEAM.length] + '"></span>';
   const wordCard = s2 => s2.amSpy
-    ? '<div class="spycard"><p>You are the odd one out. Everyone else has a different word</p><h2>' + esc(s2.word) + '</h2></div>'
-    : '<div class="q"><p>Everyone has this word, except one of you</p><h2>' + esc(s2.word) + '</h2></div>';
+    ? '<div class="spycard"><p>' + tr('You are the odd one out. Everyone else has a different word') + '</p><h2>' + esc(s2.word) + '</h2></div>'
+    : '<div class="q"><p>' + tr('Everyone has this word, except one of you') + '</p><h2>' + esc(s2.word) + '</h2></div>';
 
   function spyDrawHTML() {
     const v = view, s2 = v.spy, mine = s2.turnPid === v.you;
-    let body = s2.inIt ? wordCard(s2) : '<p class="status">A round is already going. You are in from the next one.</p>';
+    let body = s2.inIt ? wordCard(s2) : '<p class="status">' + tr('A round is already going. You are in from the next one.') + '</p>';
     body += '<canvas class="art" id="' + (mine ? 'pad' : 'watch') + '" data-art="spy"></canvas>';
     if (mine) body += toolsOneHTML();
     const seat = s2.seats.findIndex(x => x.pid === s2.turnPid);
-    body += '<div class="turnbar">' + dot(seat < 0 ? 0 : seat) + (mine ? 'Your turn. One stroke.' : esc(s2.seats[seat] ? s2.seats[seat].name : 'Someone') + ' is drawing') +
-      '<em>lap ' + (s2.lap + 1) + ' · ' + s2.strokes + ' stroke' + (s2.strokes === 1 ? '' : 's') + '</em></div>' +
-      (s2.lastBy ? '<p class="tip"><span class="lit"></span> ' + esc(s2.lastBy) + ' just added that one.</p>' : '');
-    body += '<p class="tip">' + (s2.amSpy ? 'Draw something that could pass for whatever they are all drawing. Work out their word if you can.'
+    body += '<div class="turnbar">' + dot(seat < 0 ? 0 : seat) + (mine ? tr('Your turn. One stroke.') : tr('{0} is drawing', esc(s2.seats[seat] ? s2.seats[seat].name : tr('Someone')))) +
+      '<em>' + tr('lap {0}', s2.lap + 1) + ' · ' + count(s2.strokes, 'stroke', 'strokes') + '</em></div>' +
+      (s2.lastBy ? '<p class="tip"><span class="lit"></span> ' + tr('{0} just added that one.', esc(s2.lastBy)) + '</p>' : '');
+    body += '<p class="tip">' + tr(s2.amSpy ? 'Draw something that could pass for whatever they are all drawing. Work out their word if you can.'
       : 'Show you know the word, but do not make it so obvious that the odd one out can copy you.') + '</p>';
-    let action = mine ? '<button class="btn primary big" data-act="stroke"' + (strokes.length ? '' : ' disabled') + '>Pass it on</button>' : '';
-    if (s2.canEnd) action += '<button class="btn" data-act="endround">Call time</button>';
-    return frame('Round ' + v.round + ' of ' + v.rounds + ' · spy', body, action);
+    let action = mine ? '<button class="btn primary big" data-act="stroke"' + (strokes.length ? '' : ' disabled') + '>' + tr('Pass it on') + '</button>' : '';
+    if (s2.canEnd) action += '<button class="btn" data-act="endround">' + tr('Call time') + '</button>';
+    return frame(roundOf('spy'), body, action);
   }
 
   function spyVoteHTML() {
     const v = view, s2 = v.spy, done = s2.myVote !== null;
-    let body = '<p class="by">Who had the other word?</p><canvas class="art" data-art="spy"></canvas>' +
+    let body = '<p class="by">' + tr('Who had the other word?') + '</p><canvas class="art" data-art="spy"></canvas>' +
       (s2.inIt ? wordCard(s2) : '') +
-      '<p class="status">' + (done ? 'Vote is in. Waiting on ' + people(s2.waiting) + '.' : s2.inIt ? 'Point at somebody.' : 'They are voting.') + '</p>' +
+      '<p class="status">' + (done ? tr('Vote is in. Waiting on {0}.', people(s2.waiting)) : tr(s2.inIt ? 'Point at somebody.' : 'They are voting.')) + '</p>' +
       '<div class="who">' + s2.seats.map(x =>
         '<button data-act="accuse" data-pid="' + esc(x.pid) + '" class="' + (s2.myVote === x.pid ? 'sel' : '') + '"' +
-        (done || !s2.inIt || x.pid === v.you ? ' disabled' : '') + '>' + esc(x.name) + (x.pid === v.you ? '<span>you</span>' : '') + '</button>').join('') + '</div>' +
-      '<p class="tip">Talk it out first. The picture is not going anywhere.</p>';
+        (done || !s2.inIt || x.pid === v.you ? ' disabled' : '') + '>' + esc(x.name) + (x.pid === v.you ? '<span>' + tr('you') + '</span>' : '') + '</button>').join('') + '</div>' +
+      '<p class="tip">' + tr('Talk it out first. The picture is not going anywhere.') + '</p>';
     let action = '';
-    if (v.you === v.hostPid && v.skip && s2.waiting > 0 && Object.keys(s2).length) action = '<button class="btn" data-act="skip">Count the votes now</button>';
-    return frame('Round ' + v.round + ' of ' + v.rounds + ' · the vote', body, action);
+    if (v.you === v.hostPid && v.skip && s2.waiting > 0 && Object.keys(s2).length) action = '<button class="btn" data-act="skip">' + tr('Count the votes now') + '</button>';
+    return frame(roundOf('the vote'), body, action);
   }
 
   function spyGuessHTML() {
     const v = view, s2 = v.spy;
     let body = '<canvas class="art small" data-art="spy"></canvas>', action = '';
     if (s2.amSpy) {
-      body += '<div class="spycard"><p>They got you</p><h2>Last chance: what was their word?</h2></div>' +
-        '<input id="answer" maxlength="' + MAX_LEN + '" autocomplete="off" placeholder="Their word" value="' + esc(draft) + '">' +
-        '<p class="tip">Say it in your own words. They decide whether it counts, and if it does you take ' + STEAL + ' points off them.</p>';
-      action = '<button class="btn primary big" data-act="spysay"' + (draft.trim() ? '' : ' disabled') + '>Say it</button>';
-    } else body += '<p class="status">Caught them. Now they get one guess at your word.</p><p class="tip">You will be the one to say whether it counts.</p>';
-    return frame('Round ' + v.round + ' of ' + v.rounds + ' · caught', body, action);
+      body += '<div class="spycard"><p>' + tr('They got you') + '</p><h2>' + tr('Last chance: what was their word?') + '</h2></div>' +
+        '<input id="answer" maxlength="' + MAX_LEN + '" autocomplete="off" placeholder="' + tr('Their word') + '" value="' + esc(draft) + '">' +
+        '<p class="tip">' + tr('Say it in your own words. They decide whether it counts, and if it does you take {0} points off them.', STEAL) + '</p>';
+      action = '<button class="btn primary big" data-act="spysay"' + (draft.trim() ? '' : ' disabled') + '>' + tr('Say it') + '</button>';
+    } else body += '<p class="status">' + tr('Caught them. Now they get one guess at your word.') + '</p><p class="tip">' + tr('You will be the one to say whether it counts.') + '</p>';
+    return frame(roundOf('caught'), body, action);
   }
 
   // The spy has said a word. Everybody who had the real one decides whether that counts.
@@ -1176,17 +1603,17 @@ const WORDS = [
     const v = view, s2 = v.spy;
     let body = '<canvas class="art small" data-art="spy"></canvas>';
     if (s2.amSpy) {
-      body += '<div class="spycard"><p>You said</p><h2>' + esc(s2.said) + '</h2></div>' +
-        '<p class="status">They are deciding whether that counts.</p>';
-      return frame('Round ' + v.round + ' of ' + v.rounds + ' · caught', body, '');
+      body += '<div class="spycard"><p>' + tr('You said') + '</p><h2>' + esc(s2.said) + '</h2></div>' +
+        '<p class="status">' + tr('They are deciding whether that counts.') + '</p>';
+      return frame(roundOf('caught'), body, '');
     }
     body += wordCard(s2) +
-      '<div class="q"><p>The spy says it was</p><h2>' + esc(s2.said) + '</h2></div>' +
-      '<p class="status">Close enough?</p>' +
-      '<p class="tip">Any of you can call it. Whoever taps first settles it, so agree out loud.</p>';
-    return frame('Round ' + v.round + ' of ' + v.rounds + ' · caught', body,
-      '<button class="btn primary big" data-act="spyok" data-ok="1">They got it</button>' +
-      '<button class="btn" data-act="spyok" data-ok="">No chance</button>');
+      '<div class="q"><p>' + tr('The spy says it was') + '</p><h2>' + esc(s2.said) + '</h2></div>' +
+      '<p class="status">' + tr('Close enough?') + '</p>' +
+      '<p class="tip">' + tr('Any of you can call it. Whoever taps first settles it, so agree out loud.') + '</p>';
+    return frame(roundOf('caught'), body,
+      '<button class="btn primary big" data-act="spyok" data-ok="1">' + tr('They got it') + '</button>' +
+      '<button class="btn" data-act="spyok" data-ok="">' + tr('No chance') + '</button>');
   }
 
   function spyRevealHTML() {
@@ -1194,71 +1621,71 @@ const WORDS = [
     const nameAt = pid => esc(nameOf(pid));
     const votesOn = pid => s2.votes.filter(x => x.on === pid).length;
     const headline = s2.caught
-      ? nameAt(s2.spyPid) + ' was the spy' + (s2.stole ? ', and still named your word' : ', and you got them')
-      : s2.accused ? nameAt(s2.accused) + ' took the blame. ' + nameAt(s2.spyPid) + ' was the spy'
-      : 'The vote was split. ' + nameAt(s2.spyPid) + ' was the spy';
-    let body = '<div class="q"><p>The word was</p><h2>' + esc(s2.word) + '</h2></div>' +
+      ? tr(s2.stole ? '{0} was the spy, and still named your word.' : '{0} was the spy, and you got them.', nameAt(s2.spyPid))
+      : s2.accused ? tr('{0} took the blame. {1} was the spy.', nameAt(s2.accused), nameAt(s2.spyPid))
+      : tr('The vote was split. {0} was the spy.', nameAt(s2.spyPid));
+    let body = '<div class="q"><p>' + tr('The word was') + '</p><h2>' + esc(s2.word) + '</h2></div>' +
       '<canvas class="art" data-art="spy" data-pal="team"></canvas>' +
       '<ul class="legend">' + s2.seats.map((x, i) =>
         '<li class="' + (x.pid === s2.spyPid ? 'spy' : '') + '">' + dot(i) + esc(x.name) +
-        (x.pid === s2.spyPid ? ' — the spy, drawing “' + esc(s2.otherWord) + '”' : '') +
-        '<em>' + votesOn(x.pid) + ' vote' + (votesOn(x.pid) === 1 ? '' : 's') + '</em></li>').join('') + '</ul>' +
-      '<p class="status">' + headline + '.</p>' +
-      (s2.caught && s2.spyGuess ? '<p class="tip">Their guess: <b>' + esc(s2.spyGuess) + '</b>' + (s2.stole ? ' — close enough.' : ' — not it.') + '</p>' : '');
+        (x.pid === s2.spyPid ? tr(' — the spy, drawing “{0}”', esc(s2.otherWord)) : '') +
+        '<em>' + count(votesOn(x.pid), 'vote', 'votes') + '</em></li>').join('') + '</ul>' +
+      '<p class="status">' + headline + '</p>' +
+      (s2.caught && s2.spyGuess ? '<p class="tip">' + tr(s2.stole ? 'Their guess: <b>{0}</b> — close enough.' : 'Their guess: <b>{0}</b> — not it.', esc(s2.spyGuess)) + '</p>' : '');
     const got = v.players.filter(p => p.gain !== 0).sort((a, b) => b.gain - a.gain);
-    body += '<ul class="gains">' + (got.length ? got.map(p => '<li>' + esc(p.name) + ' <b>+' + p.gain + '</b></li>').join('') : '<li>Nobody scored.</li>') + '</ul>';
-    const action = amHost ? '<button class="btn primary big" data-act="next">' + (v.round >= v.rounds ? 'See final scores' : 'Next word') + '</button>'
+    body += '<ul class="gains">' + (got.length ? got.map(p => '<li>' + esc(p.name) + ' <b>+' + p.gain + '</b></li>').join('') : '<li>' + tr('Nobody scored.') + '</li>') + '</ul>';
+    const action = amHost ? '<button class="btn primary big" data-act="next">' + tr(v.round >= v.rounds ? 'See final scores' : 'Next word') + '</button>'
       : '';
-    if (!amHost) body += '<p class="tip">Waiting for the host to move on.</p>';
-    return frame('Round ' + v.round + ' of ' + v.rounds, body, action);
+    if (!amHost) body += '<p class="tip">' + tr('Waiting for the host to move on.') + '</p>';
+    return frame(roundOf(''), body, action);
   }
 
   // The spy round has no pen choice: your colour is your seat. Undo is still there.
-  const toolsOneHTML = () => '<div class="tools"><span class="gap"></span><button class="tool" data-act="clear">Undo my stroke</button></div>';
+  const toolsOneHTML = () => '<div class="tools"><span class="gap"></span><button class="tool" data-act="clear">' + tr('Undo my stroke') + '</button></div>';
 
-  // Only the artist sees this: the guesses, with the ones the game thinks are close already ticked.
+  // Only the artist sees this: the guesses, for them to tick the ones that count.
   function judgeHTML() {
     const v = view, s = v.show, amHost = v.you === v.hostPid, mine = s.role === 'artist';
     let body = '<canvas class="art small" data-art="show"></canvas>';
     if (mine || (amHost && !s.judging.length)) {
-      body += '<div class="q"><p>You drew</p><h2>' + esc(s.prompt) + '</h2></div>' +
-        '<p class="status">Which of these count?</p>' +
+      body += '<div class="q"><p>' + tr('You drew') + '</p><h2>' + esc(s.prompt) + '</h2></div>' +
+        '<p class="status">' + tr('Which of these count?') + '</p>' +
         '<ul class="guesses">' + s.judging.map(g =>
           '<li><button data-act="mark" data-pid="' + esc(g.pid) + '" class="' + (g.ok ? 'on' : '') + '">' + esc(g.text) + '</button></li>').join('') + '</ul>' +
-        '<p class="tip">Tap the ones you will allow. Be generous: it was vandalised. Names are hidden until you are done.</p>';
-      return frame('Drawing ' + s.n + ' of ' + s.of, body,
-        '<button class="btn primary big" data-act="judged">That is my ruling</button>');
+        '<p class="tip">' + tr('Tap the ones you will allow. Be generous: it was vandalised. Names are hidden until you are done.') + '</p>';
+      return frame(tr('Drawing {0} of {1}', s.n, s.of), body,
+        '<button class="btn primary big" data-act="judged">' + tr('That is my ruling') + '</button>');
     }
-    body += '<p class="status">' + esc(nameOf(s.artist)) + ' is deciding which guesses count.</p>' +
-      (s.mine !== null ? '<p class="mine">Your guess: <b>' + esc(s.mine) + '</b></p>' : '') +
-      '<p class="tip">They know what it was meant to be. Argue your case.</p>';
+    body += '<p class="status">' + tr('{0} is deciding which guesses count.', esc(nameOf(s.artist))) + '</p>' +
+      blindHTML(s.judging.map(g => ({ text: g.text, ok: g.ok, me: g.pid === v.you })), 'Which of these count?') +
+      '<p class="tip">' + tr('They know what it was meant to be. Argue your case.') + '</p>';
     let action = '';
-    if (amHost && v.skip) action = '<button class="btn" data-act="skip">Take the ticks as they are</button>';
-    return frame('Drawing ' + s.n + ' of ' + s.of, body, action);
+    if (amHost && v.skip) action = '<button class="btn" data-act="skip">' + tr('Take the ticks as they are') + '</button>';
+    return frame(tr('Drawing {0} of {1}', s.n, s.of), body, action);
   }
 
   function overHTML() {
     const v = view, amHost = v.you === v.hostPid;
     const ranked = v.players.slice().sort((a, b) => b.score - a.score);
     const winners = ranked.filter(p => p.score === ranked[0].score).map(p => esc(p.name));
-    const headline = winners.length === 1 ? winners[0] + ' wins' : (winners.length === ranked.length && ranked.length > 2) ? 'Everyone ties' : winners.slice(0, -1).join(', ') + ' and ' + winners[winners.length - 1] + ' tie';
+    const headline = winners.length === 1 ? tr('{0} wins', winners[0]) : (winners.length === ranked.length && ranked.length > 2) ? tr('Everyone ties') : tr('{0} and {1} tie', winners.slice(0, -1).join(', '), winners[winners.length - 1]);
     const place = p => ranked.findIndex(x => x.score === p.score) + 1;
-    return '<main class="lobby"><p class="eyebrow">Hard to ruin</p><div class="code small">' + headline + '</div>' +
+    return '<main class="lobby"><p class="eyebrow">' + tr('Hard to ruin') + '</p><div class="code small">' + headline + '</div>' +
       '<ul class="plist rank">' + ranked.map(p => '<li class="' + (place(p) === 1 ? 'top' : '') + '"><span>' + place(p) + '. ' + esc(p.name) + '</span><b>' + p.score + '</b></li>').join('') + '</ul>' +
       (amHost
-        ? '<button class="btn primary big" data-act="start"' + (v.players.filter(p => p.connected).length < MIN_PLAYERS ? ' disabled' : '') + '>Play again</button><button class="btn" data-act="lobby">Back to lobby</button>'
-        : '<p class="note">Waiting for the host to start another game.</p>') +
-      (v.gallery.length ? '<h2 class="gh">The gallery</h2><div class="gallery">' + v.gallery.map((g, i) => {
+        ? '<button class="btn primary big" data-act="start"' + (v.players.filter(p => p.connected).length < MIN_PLAYERS ? ' disabled' : '') + '>' + tr('Play again') + '</button><button class="btn" data-act="lobby">' + tr('Back to lobby') + '</button>'
+        : '<p class="note">' + tr('Waiting for the host to start another game.') + '</p>') +
+      (v.gallery.length ? '<h2 class="gh">' + tr('The gallery') + '</h2><div class="gallery">' + v.gallery.map((g, i) => {
         // A wrecked drawing is worth seeing both ways round. A spy picture is one picture.
         const pics = g.canvas
           ? '<canvas class="art" data-art="g' + i + '" data-pal="team"></canvas>'
           : g.add && g.add.length
-            ? '<div class="pair"><figure><canvas class="art" data-art="o' + i + '"></canvas><figcaption>before</figcaption></figure>' +
-              '<figure><canvas class="art" data-art="g' + i + '"></canvas><figcaption>after</figcaption></figure></div>'
+            ? '<div class="pair"><figure><canvas class="art" data-art="o' + i + '"></canvas><figcaption>' + tr('before') + '</figcaption></figure>' +
+              '<figure><canvas class="art" data-art="g' + i + '"></canvas><figcaption>' + tr('after') + '</figcaption></figure></div>'
             : '<canvas class="art" data-art="g' + i + '"></canvas>';
         const said = g.canvas
-          ? esc(nameOf(g.spy)) + ' was the spy · ' + (g.caught ? 'caught' : 'got away')
-          : esc(nameOf(g.pid)) + (g.sab ? ', wrecked by ' + esc(nameOf(g.sab)) : ', nobody got to it') + ' · ' + g.hits + '/' + g.of + ' got it';
+          ? tr('{0} was the spy', esc(nameOf(g.spy))) + ' · ' + tr(g.caught ? 'caught' : 'got away')
+          : (g.sab ? tr('{0}, wrecked by {1}', esc(nameOf(g.pid)), esc(nameOf(g.sab))) : tr('{0}, nobody got to it', esc(nameOf(g.pid)))) + ' · ' + tr('{0}/{1} got it', g.hits, g.of);
         return '<figure>' + pics + '<figcaption><b>' + esc(g.word || g.prompt) + '</b><span>' + said + '</span></figcaption></figure>';
       }).join('') + '</div>' : '') +
       '</main>';
@@ -1267,7 +1694,7 @@ const WORDS = [
   /* ---------------- EVENTS ---------------- */
   function readName() {
     myName = myName.trim().slice(0, 16);
-    if (!myName) { homeErr = 'Pick a name first.'; render(); return false; }
+    if (!myName) { homeErr = tr('Pick a name first.'); render(); return false; }
     save('localStorage', 'sk_name', myName); homeErr = '';
     return true;
   }
@@ -1283,7 +1710,10 @@ const WORDS = [
   });
   $app.addEventListener('change', e => {
     if (e.target.id === 'rounds') { save('localStorage', 'sk_rounds', e.target.value); act({ t: 'rounds', rounds: +e.target.value }); }
+    if (e.target.id === 'tdraw') { save('localStorage', 'sk_tdraw', e.target.value); act({ t: 'time', which: 'draw', secs: +e.target.value }); }
+    if (e.target.id === 'tsab') { save('localStorage', 'sk_tsab', e.target.value); act({ t: 'time', which: 'sab', secs: +e.target.value }); }
     if (e.target.id === 'ink') { save('localStorage', 'sk_ink', e.target.value); act({ t: 'ink', ink: +e.target.value }); }
+    if (e.target.id === 'lang') { lang = e.target.value === 'th' ? 'th' : 'en'; save('localStorage', 'sk_lang', lang); act({ t: 'lang', lang }); }
     if (e.target.id === 'mode') { save('localStorage', 'sk_mode', e.target.value); act({ t: 'mode', mode: e.target.value }); }
     if (e.target.id === 'skip') { save('localStorage', 'sk_skip', e.target.checked ? '1' : '0'); act({ t: 'allowskip', on: e.target.checked }); }
   });
@@ -1308,28 +1738,29 @@ const WORDS = [
       const pc = Math.max(0, Math.min(1, ((view.ink || INK) - inkOf(strokes)) / (view.ink || INK)));
       const rail = $app.querySelector('.tank .rail i'); if (rail) rail.style.width = Math.round(pc * 100) + '%';
       const tank = $app.querySelector('.tank'); if (tank) tank.classList.toggle('dry', pc <= 0);
-      const say = $app.querySelector('.tank p'); if (say) say.textContent = pc <= 0 ? 'Out of ink. Hand it over.' : Math.round(pc * 100) + '% of your ink left';
+      const say = $app.querySelector('.tank p'); if (say) say.textContent = pc <= 0 ? tr('Out of ink. Hand it over.') : tr('{0}% of your ink left', Math.round(pc * 100));
     }
   }
 
   function go(a, el) {
     switch (a) {
       case 'create':
-        if (typeof Peer === 'undefined') { homeErr = 'The connection library did not load. Refresh the page.'; render(); return; }
+        if (typeof Peer === 'undefined') { homeErr = tr('The connection library did not load. Refresh the page.'); render(); return; }
         if (readName()) createRoom();
         break;
       case 'join':
-        if (typeof Peer === 'undefined') { homeErr = 'The connection library did not load. Refresh the page.'; render(); return; }
+        if (typeof Peer === 'undefined') { homeErr = tr('The connection library did not load. Refresh the page.'); render(); return; }
         if (!readName()) return;
-        if (roomCode.length !== 5) { homeErr = 'Room codes are 5 letters.'; render(); return; }
+        if (roomCode.length !== 5) { homeErr = tr('Room codes are 5 letters.'); render(); return; }
         joinRoom(roomCode);
         break;
       case 'copy': {
         const url = shareUrl();
-        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => toast('Invite link copied.'), () => prompt('Copy this link:', url));
-        else prompt('Copy this link:', url);
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => toast(tr('Invite link copied.')), () => prompt(tr('Copy this link:'), url));
+        else prompt(tr('Copy this link:'), url);
         break;
       }
+      case 'lang': lang = el.dataset.l === 'th' ? 'th' : 'en'; save('localStorage', 'sk_lang', lang); homeErr = ''; render(); break;     // the EN / ไทย switch on the first page
       case 'start': act({ t: 'start' }); break;
       case 'lobby': act({ t: 'lobby' }); break;
       case 'pen': pen = +el.dataset.i; rub = false; repaintPad(); break;                  // the pad tools change the page in place, so the drawing is never redrawn from scratch
@@ -1356,7 +1787,7 @@ const WORDS = [
         else { armed = el.dataset.pid; armTimer = setTimeout(() => { armed = null; redrawScores(); }, 4000); redrawScores(); }
         break;
       case 'reconnect':
-        toast('Reconnecting…');
+        toast(tr('Reconnecting…'));
         if (peer && peer.disconnected && !peer.destroyed) peer.reconnect();
         if (peer && !peer.destroyed) connectHost();
         break;
