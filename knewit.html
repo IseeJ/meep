@@ -1,0 +1,1499 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Knew It!</title>
+<meta name="description" content="A nosy question about one of your friends. They answer honestly, everyone else makes something up, and the rest of you work out which one is really them. Play with a room code.">
+<meta name="theme-color" content="#f7f9f9">
+<style>
+:root {
+  /* The colours. Change these lines to re-skin the whole game. */
+  /* Jet Black, Strong Cyan, White and Grapefruit Pink. The two colours that carry words are
+     deepened versions of those, so everything stays comfortably readable; the originals are
+     used where nothing has to be read on top of them. */
+  --jet: #292f36; --cyan: #4ecdc4; --white: #ffffff; --grapefruit: #ff6b6b;
+
+  --bg: #f7f9f9;       /* the page: white with the faintest cool tint, so cards can be white */
+  --panel: #eef1f1;    /* name chips, answers you cannot tap, settings */
+  --field: #ffffff;    /* White: boxes you type in, and the answer cards */
+  --line: #dde3e3;     /* outlines */
+  --ink: #292f36;      /* Jet Black: writing, and the question card */
+  --dim: #5c666e;      /* quiet writing */
+  --accent: #c53838;   /* Grapefruit, deepened: room code, points, buttons */
+  --truth: #0c7a72;    /* Strong Cyan, deepened: the honest answer */
+  --lie: #4b5560;      /* a made-up answer */
+  --radius: 14px;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body {
+  background: var(--bg); color: var(--ink);
+  font-family: "Helvetica Neue", Helvetica, Arial, "Noto Sans Thai", Thonburi, Tahoma, sans-serif;
+  font-size: 16px; line-height: 1.4; min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+:focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+
+.btn {
+  appearance: none; border: 2px solid var(--line); background: transparent;
+  font-weight: 700; padding: 10px 18px; border-radius: 999px; cursor: pointer;
+  transition: transform .08s, border-color .15s;
+}
+.btn:hover:not(:disabled) { border-color: var(--ink); }
+.btn:active:not(:disabled) { transform: scale(.97); }
+.btn:disabled { opacity: .4; cursor: not-allowed; }
+.btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
+.btn.primary:hover:not(:disabled) { border-color: var(--accent); filter: brightness(1.12); }
+.btn.big { padding: 14px 24px; font-size: 1.05rem; }
+.btn.small { padding: 6px 14px; font-size: .9rem; }
+.field { display: block; text-align: left; margin: 0 0 14px; }
+.field span { display: block; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); margin-bottom: 6px; }
+.field.inline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.field.inline span { margin: 0; }
+input, select { width: 100%; background: var(--field); border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; font-weight: 700; }
+select { width: auto; }
+input::placeholder { color: #a3adb2; font-weight: 400; }
+
+.home, .lobby { max-width: 420px; margin: 0 auto; padding: 44px 20px 40px; display: flex; flex-direction: column; gap: 12px; }
+.logo { font-size: clamp(3.4rem, 18vw, 5rem); line-height: .92; letter-spacing: -.045em; margin: 0; font-weight: 900; }
+.logo i { font-style: normal; color: var(--accent); margin-left: .12em; }
+.logo .dot { color: var(--truth); }
+.logo.th { font-size: clamp(3rem, 15vw, 4.4rem); letter-spacing: 0; line-height: 1.2; }
+.logo.th i { margin-left: 0; }
+.tag { color: var(--dim); margin: 8px 0 18px; font-size: 1.05rem; }
+.or { display: flex; align-items: center; gap: 12px; color: var(--dim); font-size: .85rem; margin: 6px 0; }
+.or::before, .or::after { content: ""; flex: 1; height: 1px; background: var(--line); }
+.joinrow { display: flex; gap: 10px; }
+.joinrow input { text-transform: uppercase; letter-spacing: .3em; font-size: 1.15rem; text-align: center; min-width: 0; }
+.joinrow input::placeholder { letter-spacing: normal; }
+.joinrow .btn { flex: none; }
+.note { color: var(--dim); margin: 8px 0 0; }
+.err { color: #a82b2b; font-weight: 700; margin: 8px 0 0; }
+.fine { color: var(--dim); font-size: .85rem; margin: 14px 0 0; }
+.howh { margin: 26px 0 0; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.steps { list-style: none; margin: 10px 0 0; padding: 0; }
+.steps > li { display: grid; grid-template-columns: 24px 1fr; column-gap: 10px; margin: 0 0 20px; }
+.steps > li > p { grid-column: 2; margin: 0; color: var(--dim); font-size: .95rem; }
+.steps .n { width: 24px; height: 24px; margin-top: 1px; border-radius: 999px; background: var(--accent); color: #fff; font-size: .8rem; font-weight: 800; line-height: 24px; text-align: center; }
+/* the little pictures: the game's own cards, shrunk */
+.demo { grid-column: 2; margin: 10px 0 0; }
+.demo .q { padding: 13px 14px; border-radius: 12px; }
+.demo .q h2 { font-size: 1.02rem; margin-top: 3px; }
+.demo .q p { font-size: .68rem; }
+.demo .opts { gap: 6px; margin: 0; }
+.demo .opt { padding: 9px 12px; font-size: .9rem; border-radius: 11px; }
+.demo .opt small { font-size: .72rem; margin-top: 3px; }
+.demo .gains { margin: 8px 0 0; }
+.demo .gains li { font-size: .8rem; padding: 3px 10px; }
+.lobby { text-align: center; align-items: center; }
+.lobby > * { width: 100%; }
+.lobby > .btn.small { width: auto; }
+.eyebrow { margin: 0; font-size: .8rem; font-weight: 700; text-transform: uppercase; letter-spacing: .12em; color: var(--dim); }
+.code { font-size: clamp(3rem, 16vw, 4.4rem); font-weight: 900; letter-spacing: .12em; color: var(--accent); line-height: 1.05; }
+.code.small { font-size: 2rem; letter-spacing: 0; line-height: 1.2; }
+.lobby h2 { margin: 20px 0 0; font-size: 1.1rem; text-align: left; }
+.packs { display: grid; gap: 6px; }
+.lang { display: inline-flex; width: fit-content; flex: none; align-self: flex-end; background: var(--panel); border-radius: 999px; padding: 3px; gap: 2px; }
+.lang button { appearance: none; border: 0; background: none; border-radius: 999px; padding: 5px 13px; font-weight: 700; font-size: .85rem; color: var(--dim); cursor: pointer; }
+.lang button.on { background: var(--field); color: var(--ink); box-shadow: 0 0 0 1px var(--line); }
+.lang button:disabled { cursor: default; }
+.field.inline .lang { align-self: center; }
+.bar .lang { flex: none; margin-left: 10px; padding: 2px; }
+.bar .lang button { padding: 2px 9px; font-size: .75rem; }
+.bar > span:first-child { margin-right: auto; }
+.pack, .tick { display: flex; align-items: center; gap: 10px; padding: 10px 12px; background: var(--panel); border-radius: 12px; font-weight: 700; text-align: left; cursor: pointer; }
+.pack input, .tick input { flex: none; width: 18px; height: 18px; padding: 0; accent-color: var(--accent); }
+.pack em, .tick em { margin-left: auto; font-style: normal; font-weight: 400; font-size: .85rem; color: var(--dim); }
+.dim { color: var(--dim); font-weight: 400; }
+.plist { list-style: none; margin: 0 0 14px; padding: 0; text-align: left; }
+.plist li { padding: 12px 14px; background: var(--panel); border-radius: 12px; margin-top: 8px; font-weight: 700; }
+.plist em { font-style: normal; font-weight: 400; font-size: .8rem; color: var(--dim); margin-left: 6px; }
+.plist.rank li { display: flex; justify-content: space-between; }
+.plist li:has(.kick) { display: flex; align-items: center; }
+.kick { margin-left: auto; appearance: none; border: 2px solid var(--line); background: var(--field); border-radius: 999px; padding: 3px 11px; font-size: .78rem; font-weight: 700; color: var(--dim); cursor: pointer; }
+.kick:hover { border-color: var(--lie); color: var(--lie); }
+.plist.rank li.top { background: var(--accent); color: #fff; }
+
+.bar { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 12px 20px; font-size: .85rem; color: var(--dim); border-bottom: 1px solid var(--line); }
+.bar b { color: var(--accent); letter-spacing: .1em; }
+.scores { list-style: none; margin: 0; padding: 12px 20px; display: flex; gap: 8px; overflow-x: auto; }
+.scores li { flex: none; display: flex; align-items: center; gap: 8px; background: var(--panel); border: 2px solid transparent; border-radius: 999px; padding: 5px 7px 5px 13px; font-size: .9rem; }
+.scores li.me .nm { text-decoration: underline; text-underline-offset: 3px; }
+.scores li.star { border-color: var(--accent); background: #ffe1e1; }
+.scores li.off { opacity: .4; }
+.scores .mk { font-size: .7rem; text-transform: uppercase; letter-spacing: .06em; color: var(--truth); font-weight: 700; }
+/* the host's × after each name during a game: one tap asks, a second tap removes */
+.scores .xkick { appearance: none; border: 0; background: transparent; color: var(--dim); font: inherit; font-size: 1.05rem; font-weight: 700; line-height: 1; padding: 2px 4px; margin: 0 -2px; cursor: pointer; border-radius: 999px; }
+.scores .xkick:hover, .scores .xkick:focus-visible { color: var(--lie); }
+.scores .xkick.arm { background: var(--lie); color: #fff; font-size: .78rem; padding: 4px 10px; margin: 0; }
+.swapline { margin: 18px 0 0; text-align: center; }
+.swap { appearance: none; border: 0; background: transparent; color: var(--dim); font: inherit; font-size: .9rem; font-weight: 700; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; padding: 6px 10px; }
+.swap:hover, .swap:focus-visible { color: var(--accent); }
+.scores b { background: #f5f7f7; border-radius: 999px; min-width: 26px; text-align: center; padding: 2px 6px; }
+
+.stage { max-width: 600px; margin: 0 auto; padding: 8px 20px 130px; }
+.q { background: var(--ink); color: var(--bg); border-radius: var(--radius); padding: 20px 18px; }
+.q p { margin: 0; font-size: .75rem; font-weight: 700; text-transform: uppercase; letter-spacing: .1em; color: var(--cyan); }
+.q h2 { margin: 6px 0 0; font-size: 1.4rem; line-height: 1.3; font-weight: 700; }
+.q mark { background: var(--truth); color: #fff; padding: 0 .25em; border-radius: 5px; }
+.status { margin: 16px 0 0; font-size: 1.1rem; font-weight: 700; }
+.tip { margin: 6px 0 0; color: var(--dim); font-size: .92rem; }
+#answer { margin-top: 14px; font-size: 1.1rem; }
+.mine { margin: 14px 0 0; padding: 12px 14px; background: var(--panel); border-radius: 12px; }
+.mine b { text-transform: uppercase; }
+.opts { display: grid; gap: 10px; margin: 16px 0 0; }
+.opt {
+  appearance: none; display: block; width: 100%; text-align: left;
+  background: var(--field); border: 2px solid var(--line); border-radius: var(--radius);
+  padding: 15px 16px; font-weight: 800; font-size: 1.1rem; text-transform: uppercase; letter-spacing: .01em;
+}
+button.opt { cursor: pointer; transition: transform .08s, border-color .15s; }
+button.opt:hover:not(:disabled) { border-color: var(--ink); transform: translateY(-2px); }
+button.opt:disabled { cursor: not-allowed; opacity: .5; }
+.opt.sel { border-color: var(--accent); background: var(--panel); opacity: 1 !important; }
+.opt.truth { border-color: var(--truth); box-shadow: inset 0 0 0 1px var(--truth); background: #e9f7f6; }
+.opt small { display: block; margin-top: 6px; font-size: .8rem; font-weight: 700; text-transform: none; letter-spacing: 0; color: var(--dim); }
+.opt small b { color: var(--lie); }
+.opt.sel { box-shadow: inset 0 0 0 1px var(--accent); }
+/* favourite votes: the heart on each answer */
+.opt:has(.fav) { display: flex; align-items: flex-start; gap: 10px; }
+.opt:has(.fav) > span { flex: 1; min-width: 0; }
+.fav { flex: none; appearance: none; border: 2px solid currentColor; background: transparent; color: var(--dim); border-radius: 999px; padding: 4px 12px; font: inherit; font-size: .9rem; font-weight: 800; cursor: pointer; white-space: nowrap; }
+.fav.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+.fav:disabled { cursor: default; opacity: .7; }
+.gh { margin: 26px 0 10px; font-size: 1.05rem; text-transform: uppercase; letter-spacing: .08em; color: var(--dim); }
+.awards { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; text-align: left; }
+.awards li { background: var(--panel); border-radius: 12px; padding: 11px 14px; border-left: 5px solid var(--accent); }
+.awards b { display: block; color: var(--accent); font-size: .78rem; text-transform: uppercase; letter-spacing: .07em; }
+.awards span { display: block; font-weight: 800; font-size: 1.05rem; margin-top: 2px; }
+.awards em { display: block; font-style: normal; font-size: .82rem; color: var(--dim); margin-top: 1px; }
+.awards li:nth-child(2n) { border-left-color: var(--truth); }
+.awards li:nth-child(3n) { border-left-color: var(--cyan); }
+.crowd { margin: 18px 0 0; }
+.opt.truth small b { color: var(--truth); }
+.gains { list-style: none; margin: 18px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 6px; }
+.gains li { background: var(--panel); border-radius: 999px; padding: 4px 12px; font-size: .9rem; font-weight: 700; }
+.gains li b { color: var(--accent); }
+.action { margin-top: 22px; display: flex; gap: 10px; flex-wrap: wrap; }
+.row { display: flex; gap: 10px; flex-wrap: wrap; }
+@media (max-width: 799px) {
+  .action:not(:empty) { position: fixed; left: 0; right: 0; bottom: 0; margin: 0; padding: 12px 20px calc(12px + env(safe-area-inset-bottom)); background: linear-gradient(transparent, var(--bg) 30%); z-index: 5; }
+  .action .btn { flex: 1; }
+}
+
+.overlay { position: fixed; inset: 0; background: rgba(41, 47, 54, .55); display: grid; place-items: center; padding: 20px; z-index: 10; }
+.dialog { background: var(--bg); border-radius: var(--radius); padding: 24px; max-width: 380px; }
+.dialog h2 { margin: 0 0 8px; }
+.dialog p { color: var(--dim); margin: 0 0 18px; }
+#toast { position: fixed; left: 50%; bottom: 90px; transform: translate(-50%, 20px); background: var(--ink); color: var(--bg); font-weight: 700; padding: 10px 18px; border-radius: 999px; opacity: 0; pointer-events: none; transition: opacity .2s, transform .2s; max-width: calc(100vw - 40px); z-index: 20; }
+#toast.show { opacity: 1; transform: translate(-50%, 0); }
+/* Thai: taller letters, and spaced-out capitals mean nothing */
+html[lang=th] body { line-height: 1.6; }
+html[lang=th] .q h2 { line-height: 1.45; }
+html[lang=th] .opt { text-transform: none; letter-spacing: 0; }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast" role="status" aria-live="polite"></div>
+
+<!-- PeerJS: browser-to-browser connections, no server of your own needed -->
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+
+/* =====================================================
+   KNEW IT! — the questions. Everything you would want to edit is up here.
+
+   Each line is a pair:
+     ['the question as the friend it is about sees it',
+      'the question as everyone else sees it, with {name} in it']
+   {name} is replaced with that friend's name.
+
+   Put 'nope' after the two lines to leave a question out of the
+   family-friendly pack:
+     ['What is your go-to move?', 'What is {name}\'s go-to move?', 'nope'],
+   Flag the same question in the Thai list below too, so both languages match.
+   ===================================================== */
+
+const ABOUT = [
+  ['If there were no consequences at all, who would you hook up with?', 'If there were no consequences at all, who would {name} hook up with?', 'nope'],
+  ['What is the worst place you have had sex?', 'What is the worst place {name} has had sex?', 'nope'],
+  ['What is the biggest lie you have told in bed?', 'What is the biggest lie {name} has told in bed?', 'nope'],
+  ['What is the weirdest thing you find attractive?', 'What is the weirdest thing {name} finds attractive?', 'nope'],
+  ['What is your most unhinged drunk purchase?', 'What is {name}\'s most unhinged drunk purchase?', 'nope'],
+  ['What is in your notes app that nobody should ever see?', 'What is in {name}\'s notes app that nobody should ever see?', 'nope'],
+  ['What would your ex warn your next partner about?', 'What would {name}\'s ex warn their next partner about?', 'nope'],
+  ['What is the worst thing you have said in an argument?', 'What is the worst thing {name} has said in an argument?'],
+  ['What is the stupidest reason you have ghosted someone?', 'What is the stupidest reason {name} has ghosted someone?'],
+  ['What is the most desperate thing you have done for attention?', 'What is the most desperate thing {name} has done for attention?'],
+  ['What is the worst thing you have done in someone else\'s house?', 'What is the worst thing {name} has done in someone else\'s house?'],
+  ['What is the weirdest thing you have done in the back of a taxi?', 'What is the weirdest thing {name} has done in the back of a taxi?', 'nope'],
+  ['What is the worst thing you have done to a flatmate?', 'What is the worst thing {name} has done to a flatmate?'],
+  ['What is your least attractive sleeping habit?', 'What is {name}\'s least attractive sleeping habit?'],
+  ['What is the worst thing you have ever faked?', 'What is the worst thing {name} has ever faked?', 'nope'],
+  ['What is the most embarrassing reason you have ended up in hospital?', 'What is the most embarrassing reason {name} has ended up in hospital?'],
+  ['What is the weirdest thing you have done alone in a hotel room?', 'What is the weirdest thing {name} has done alone in a hotel room?', 'nope'],
+  ['What is your biggest double standard?', 'What is {name}\'s biggest double standard?'],
+  ['What will be your downfall?', 'What will be {name}\'s downfall?'],
+  ['What is the worst thing you have done completely sober?', 'What is the worst thing {name} has done completely sober?'],
+  ['What is the most unhinged thing you have done at 3 a.m.?', 'What is the most unhinged thing {name} has done at 3 a.m.?'],
+  ['What is the worst thing you have done and never apologised for?', 'What is the worst thing {name} has done and never apologised for?'],
+  ['What is your go-to fake excuse?', 'What is {name}\'s go-to fake excuse?'],
+  ['What is the worst thing you have done with someone else\'s phone?', 'What is the worst thing {name} has done with someone else\'s phone?'],
+  ['What is the most embarrassing thing you have been caught doing at work?', 'What is the most embarrassing thing {name} has been caught doing at work?'],
+  ['What is the worst thing you have overheard someone say about you?', 'What is the worst thing {name} has overheard someone say about them?'],
+  ['What is the pettiest reason you have ended things with someone?', 'What is the pettiest reason {name} has ended things with someone?'],
+  ['What is the most embarrassing thing you have done online to get someone\'s attention?', 'What is the most embarrassing thing {name} has done online to get someone\'s attention?'],
+  ['What would you do if you knew nobody would ever find out?', 'What would {name} do if they knew nobody would ever find out?', 'nope'],
+  ['What is the worst advice you have given with total confidence?', 'What is the worst advice {name} has given with total confidence?'],
+  ['What is the worst thing you have done on holiday?', 'What is the worst thing {name} has done on holiday?'],
+  ['What is your most shameful comfort habit?', 'What is {name}\'s most shameful comfort habit?'],
+  ['What is the worst thing you have sent and then deleted?', 'What is the worst thing {name} has sent and then deleted?'],
+  ['What have you never told anyone in this room?', 'What has {name} never told anyone in this room?'],
+  ['What is the worst thing you have done to get out of work?', 'What is the worst thing {name} has done to get out of work?'],
+  ['What is the last thing you did that you would not want on CCTV?', 'What is the last thing {name} did that they would not want on CCTV?'],
+  ['What is the most unhinged thought you have had in a meeting?', 'What is the most unhinged thought {name} has had in a meeting?'],
+  ['What is the biggest secret you are keeping right now?', 'What is the biggest secret {name} is keeping right now?'],
+  ['What is your worst bathroom story?', 'What is {name}\'s worst bathroom story?'],
+  ['What is the most childish thing you have done to an ex?', 'What is the most childish thing {name} has done to an ex?'],
+  ['What noise do you make without realising?', 'What noise does {name} make without realising?'],
+  ['What is the worst thing you have done in a group chat?', 'What is the worst thing {name} has done in a group chat?'],
+  ['What is the most embarrassing thing you have done in front of a complete stranger?', 'What is the most embarrassing thing {name} has done in front of a complete stranger?'],
+  ['What would you hide first if someone were about to look round your room?', 'What would {name} hide first if someone were about to look round their room?', 'nope'],
+  ['What is the worst thing you have been caught lying about?', 'What is the worst thing {name} has been caught lying about?'],
+  ['What is the strangest thing you have done to avoid someone?', 'What is the strangest thing {name} has done to avoid someone?'],
+  ['What is the worst thing you have woken up next to?', 'What is the worst thing {name} has woken up next to?', 'nope'],
+  ['What would make you walk out on someone on the spot?', 'What would make {name} walk out on someone on the spot?'],
+  ['What is the most unhinged thing you have done out of jealousy?', 'What is the most unhinged thing {name} has done out of jealousy?'],
+  ['What is the worst thing a stranger has seen you do?', 'What is the worst thing a stranger has seen {name} do?'],
+  ['What is your most useless talent?', 'What is {name}\'s most useless talent?'],
+  ['What did you want to be when you were seven?', 'What did {name} want to be at age seven?'],
+  ['What is the weirdest thing you believed as a child?', 'What is the weirdest thing {name} believed as a child?'],
+  ['What food does everyone love that you secretly hate?', 'What food does everyone love that {name} secretly hates?'],
+  ['What embarrassing song do you know every word of?', 'What embarrassing song does {name} know every word of?'],
+  ['What was your first email address or username?', 'What was {name}\'s first email address or username?'],
+  ['What is the pettiest reason you went off someone?', 'What is the pettiest reason {name} went off someone?'],
+  ['What is the strangest thing you have ever eaten?', 'What is the strangest thing {name} has ever eaten?'],
+  ['What is the worst gift you have ever been given?', 'What is the worst gift {name} has ever been given?'],
+  ['What is a fear of yours that makes no sense?', 'What is a fear of {name}\'s that makes no sense?'],
+  ['What is the most trouble you got into at school?', 'What is the most trouble {name} got into at school?'],
+  ['What is the dumbest way you have hurt yourself?', 'What is the dumbest way {name} has hurt themselves?'],
+  ['What is the worst job you have ever had?', 'What is the worst job {name} has ever had?'],
+  ['Who was your first celebrity crush?', 'Who was {name}\'s first celebrity crush?'],
+  ['Describe your worst date in five words or fewer.', 'Describe {name}\'s worst date in five words or fewer.'],
+  ['What do you do when you are home alone that you would never do in front of people?', 'What does {name} do home alone that they would never do in front of people?'],
+  ['What is the last lie you told?', 'What is the last lie {name} told?'],
+  ['What do you pretend to like?', 'What does {name} pretend to like?'],
+  ['What is the most childish thing you still do?', 'What is the most childish thing {name} still does?'],
+  ['What is the weirdest place you have fallen asleep?', 'What is the weirdest place {name} has fallen asleep?'],
+  ['What smell do you love that most people hate?', 'What smell does {name} love that most people hate?'],
+  ['What was your most embarrassing phase?', 'What was {name}\'s most embarrassing phase?'],
+  ['What is the most expensive thing you have broken?', 'What is the most expensive thing {name} has broken?'],
+  ['What is the worst thing you have done while drunk?', 'What is the worst thing {name} has done while drunk?', 'nope'],
+  ['What is your go-to karaoke song?', 'What is {name}\'s go-to karaoke song?'],
+  ['What does your family call you?', 'What does {name}\'s family call them?'],
+  ['What is your biggest ick?', 'What is {name}\'s biggest ick?'],
+  ['What is the weirdest thing within reach of you right now?', 'What is the weirdest thing within {name}\'s reach right now?'],
+  ['What did you last cry about?', 'What did {name} last cry about?'],
+  ['What is your guilty-pleasure TV show?', 'What is {name}\'s guilty-pleasure TV show?'],
+  ['What is the stupidest thing you have spent real money on?', 'What is the stupidest thing {name} has spent real money on?'],
+  ['What food combination do you love that disgusts people?', 'What food combination does {name} love that disgusts people?'],
+  ['What is the biggest stretch on your CV?', 'What is the biggest stretch on {name}\'s CV?'],
+  ['What is the longest you have gone without a shower?', 'What is the longest {name} has gone without a shower?'],
+  ['What was the last thing you searched for on your phone?', 'What was the last thing {name} searched for on their phone?'],
+  ['What would you do first if you were invisible for a day?', 'What would {name} do first if they were invisible for a day?'],
+  ['What is the worst haircut you have ever had?', 'What is the worst haircut {name} has ever had?'],
+  ['What is something you are weirdly competitive about?', 'What is {name} weirdly competitive about?'],
+  ['What did you get told off for most as a kid?', 'What did {name} get told off for most as a kid?'],
+  ['What is your most controversial opinion?', 'What is {name}\'s most controversial opinion?'],
+  ['What is the most ridiculous thing you have done for money?', 'What is the most ridiculous thing {name} has done for money?'],
+  ['What is your most useless skill?', 'What is {name}\'s most useless skill?'],
+  ['What would you name your child?', 'What would {name} name their child?'],
+  ['What is the worst text you have sent to the wrong person?', 'What is the worst text {name} has sent to the wrong person?'],
+  ['What is your worst habit?', 'What is {name}\'s worst habit?'],
+  ['What would your autobiography be called?', 'What would {name}\'s autobiography be called?'],
+  ['What is the most embarrassing thing in your search history?', 'What is the most embarrassing thing in {name}\'s search history?'],
+  ['What would you always order when you are drunk?', 'What would {name} always order when drunk?'],
+  ['What is your toxic trait?', 'What is {name}\'s toxic trait?'],
+  ['What is the worst excuse you have used to cancel plans?', 'What is the worst excuse {name} has used to cancel plans?'],
+  ['What would you be arrested for?', 'What would {name} be arrested for?'],
+  ['What is the most embarrassing thing your parents have caught you doing?', 'What is the most embarrassing thing {name}\'s parents have caught them doing?'],
+  ['What is your worst kiss story, in five words or fewer?', 'What is {name}\'s worst kiss story, in five words or fewer?', 'nope'],
+  ['What is your red flag in a relationship?', 'What is {name}\'s red flag in a relationship?'],
+  ['What is the strangest dream you remember?', 'What is the strangest dream {name} remembers?'],
+  ['What is the weirdest thing you have a crush on?', 'What is the weirdest thing {name} has a crush on?'],
+  ['What is the most useless thing you own and refuse to throw away?', 'What is the most useless thing {name} owns and refuses to throw away?'],
+  ['What is your most irrational pet hate?', 'What is {name}\'s most irrational pet hate?'],
+  ['What is the worst thing you have said to a teacher or boss?', 'What is the worst thing {name} has said to a teacher or boss?'],
+  ['What is the first thing you would buy if you won the lottery?', 'What is the first thing {name} would buy if they won the lottery?'],
+  ['What is the most embarrassing thing you have done to impress a crush?', 'What is the most embarrassing thing {name} has done to impress a crush?'],
+  ['What would your stripper name be?', 'What would {name}\'s stripper name be?', 'nope'],
+  ['What is the worst place you have thrown up?', 'What is the worst place {name} has thrown up?', 'nope'],
+  ['What is the dumbest thing you have argued about?', 'What is the dumbest thing {name} has argued about?'],
+  ['What is the last thing you took a photo of?', 'What is the last thing {name} took a photo of?'],
+  ['What is your secret talent in bed?', 'What is {name}\'s secret talent in bed?', 'nope'],
+  ['What is the worst thing you have done at a wedding?', 'What is the worst thing {name} has done at a wedding?'],
+  ['What do you think about in the shower?', 'What does {name} think about in the shower?'],
+  ['What is the worst pick-up line you have used or had used on you?', 'What is the worst pick-up line {name} has used or had used on them?'],
+  ['What is something you have stolen?', 'What is something {name} has stolen?'],
+  ['What is the worst thing you have eaten out of politeness?', 'What is the worst thing {name} has eaten out of politeness?'],
+  ['What is the weirdest thing you do before bed?', 'What is the weirdest thing {name} does before bed?'],
+  ['What would you do if you were the opposite sex for a day?', 'What would {name} do if they were the opposite sex for a day?', 'nope'],
+  ['What is the most embarrassing thing you have posted online?', 'What is the most embarrassing thing {name} has posted online?'],
+  ['What is the worst lie you told your parents?', 'What is the worst lie {name} told their parents?'],
+  ['What are you most likely to be late because of?', 'What is {name} most likely to be late because of?'],
+  ['What is the cringiest thing you did as a teenager?', 'What is the cringiest thing {name} did as a teenager?'],
+  ['What is the worst thing in your fridge right now?', 'What is the worst thing in {name}\'s fridge right now?'],
+  ['What is your type, in three words?', 'What is {name}\'s type, in three words?'],
+  ['What is the most awkward place you have bumped into an ex?', 'What is the most awkward place {name} has bumped into an ex?'],
+  ['What is the stupidest thing you have cried at?', 'What is the stupidest thing {name} has cried at?'],
+  ['What is your biggest turn-off?', 'What is {name}\'s biggest turn-off?', 'nope'],
+  ['What nickname would you hate people to find out about?', 'What nickname would {name} hate people to find out about?'],
+  ['What is the worst thing you have done and blamed on someone else?', 'What is the worst thing {name} has done and blamed on someone else?'],
+  ['What is the last thing you bought that you regret?', 'What is the last thing {name} bought that they regret?'],
+  ['What is the weirdest compliment you have ever received?', 'What is the weirdest compliment {name} has ever received?'],
+  ['What would you do with your last day on Earth?', 'What would {name} do with their last day on Earth?'],
+  ['What is something you still cannot do as an adult?', 'What is something {name} still cannot do as an adult?'],
+  ['What is the worst fashion choice you have ever made?', 'What is the worst fashion choice {name} has ever made?'],
+  ['What is the most embarrassing thing you have said in bed?', 'What is the most embarrassing thing {name} has said in bed?', 'nope'],
+  ['What is the pettiest thing you have done for revenge?', 'What is the pettiest thing {name} has done for revenge?'],
+  ['What would you lie about on dating apps?', 'What would {name} lie about on dating apps?', 'nope'],
+  ['What is the worst thing you have walked in on?', 'What is the worst thing {name} has walked in on?', 'nope'],
+  ['What is the one food you could never give up?', 'What is the one food {name} could never give up?'],
+  ['What was the reason for your last hangover?', 'What was the reason for {name}\'s last hangover?', 'nope'],
+  ['What is the most embarrassing thing on your phone right now?', 'What is the most embarrassing thing on {name}\'s phone right now?', 'nope'],
+  ['What will you be famous for one day?', 'What will {name} be famous for one day?'],
+
+  /* ---------- newer ones ---------- */
+  ['What is the pettiest reason you have ever unfollowed someone?', 'What is the pettiest reason {name} has ever unfollowed someone?'],
+  ['What is your most irrational fear?', 'What is {name}’s most irrational fear?'],
+  ['What is your most expensive mistake?', 'What is {name}’s most expensive mistake?'],
+  ['What would you end up famous for?', 'What would {name} end up famous for?'],
+  ['What is your toxic trait in a restaurant?', 'What is {name}’s toxic trait in a restaurant?'],
+  ['What is the most embarrassing thing you have done in a job interview?', 'What is the most embarrassing thing {name} has done in a job interview?'],
+  ['What is the pettiest hill you will die on?', 'What is the pettiest hill {name} will die on?'],
+  ['What is the worst thing you have worn with total confidence?', 'What is the worst thing {name} has worn with total confidence?'],
+  ['What is your three a.m. snack?', 'What is {name}’s three a.m. snack?'],
+  ['What is the strangest thing you have cried at?', 'What is the strangest thing {name} has cried at?'],
+  ['What bad advice did you take completely seriously?', 'What bad advice did {name} take completely seriously?'],
+  ['What is the most dramatic thing you have done over a text message?', 'What is the most dramatic thing {name} has done over a text message?'],
+  ['What would your villain origin story be?', 'What would {name}’s villain origin story be?'],
+  ['What is your most suspicious habit?', 'What is {name}’s most suspicious habit?'],
+  ['What is the laziest thing you have ever done?', 'What is the laziest thing {name} has ever done?'],
+  ['What is the most pointless thing you own?', 'What is the most pointless thing {name} owns?'],
+  ['What would make you leave a party immediately?', 'What would make {name} leave a party immediately?'],
+  ['What is the smallest thing that has ruined your whole day?', 'What is the smallest thing that has ruined {name}’s whole day?'],
+  ['What would your reality show be called?', 'What would {name}’s reality show be called?'],
+  ['What is the most embarrassing song you have on repeat?', 'What is the most embarrassing song {name} has on repeat?'],
+  ['What is the worst gift you have ever given?', 'What is the worst gift {name} has ever given?'],
+  ['What do you believe about yourself that is completely delusional?', 'What does {name} believe about themselves that is completely delusional?'],
+  ['What is the most chaotic thing in your bag right now?', 'What is the most chaotic thing in {name}’s bag right now?'],
+  ['What is the worst lie you have told to get out of plans?', 'What is the worst lie {name} has told to get out of plans?'],
+  ['What is your signature move at a party?', 'What is {name}’s signature move at a party?'],
+  ['What is the strangest thing you have eaten at 2am?', 'What is the strangest thing {name} has eaten at 2am?'],
+  ['What is the worst thing you have done on no sleep?', 'What is the worst thing {name} has done on no sleep?'],
+  ['What is the pettiest revenge you have taken?', 'What is the pettiest revenge {name} has taken?'],
+  ['What is the most unflattering nickname you have had?', 'What is the most unflattering nickname {name} has had?'],
+  ['What is your least impressive talent?', 'What is {name}’s least impressive talent?'],
+  ['What have you agreed to while half asleep?', 'What has {name} agreed to while half asleep?'],
+  ['What is the biggest overreaction you have had in public?', 'What is the biggest overreaction {name} has had in public?'],
+  ['What do you enjoy but would never admit to?', 'What does {name} enjoy but would never admit to?'],
+  ['What is the strangest compliment you have been given?', 'What is the strangest compliment {name} has been given?'],
+  ['What is the most pointless thing you have argued about?', 'What is the most pointless thing {name} has argued about?'],
+  ['What have you done to avoid talking to somebody?', 'What has {name} done to avoid talking to somebody?'],
+  ['What is the most embarrassing thing you have been caught singing?', 'What is the most embarrassing thing {name} has been caught singing?'],
+  ['What is your worst habit in somebody else’s car?', 'What is {name}’s worst habit in somebody else’s car?'],
+  ['What would your last meal be?', 'What would {name}’s last meal be?'],
+  ['What would you grab first if the house was on fire?', 'What would {name} grab first if the house was on fire?'],
+  ['What is the worst part of living with you?', 'What is the worst part of living with {name}?'],
+  ['Who in this room would you call at 4am?', 'Who in this room would {name} call at 4am?'],
+  ['Who in this room would survive longest in a horror film?', 'Who in this room would {name} say survives longest in a horror film?'],
+  ['Who in this room gives the worst advice?', 'Who in this room would {name} say gives the worst advice?'],
+  ['Who in this room would you swap lives with for a week?', 'Who in this room would {name} swap lives with for a week?'],
+  ['Who in this room is the best liar?', 'Who in this room would {name} say is the best liar?'],
+  ['Who in this room would you hand your unlocked phone to?', 'Who in this room would {name} hand their unlocked phone to?', 'nope'],
+  ['Who in this room do you want on your side in an argument?', 'Who in this room does {name} want on their side in an argument?'],
+  ['Who in this room is always late?', 'Who in this room would {name} say is always late?'],
+  ['What is the most unhinged thing in your camera roll?', 'What is the most unhinged thing in {name}’s camera roll?', 'nope'],
+  ['What is the last thing you searched for?', 'What is the last thing {name} searched for?', 'nope'],
+  ['What is the worst screenshot you have ever sent someone?', 'What is the worst screenshot {name} has ever sent someone?', 'nope'],
+  ['What would you do with one day of being invisible?', 'What would {name} do with one day of being invisible?', 'nope'],
+  ['What is your worst habit when nobody is watching?', 'What is {name}’s worst habit when nobody is watching?', 'nope'],
+  ['What is your most embarrassing autocorrect story?', 'What is {name}’s most embarrassing autocorrect story?', 'nope'],
+  ['What would you do if you saw your ex in the supermarket?', 'What would {name} do if they saw their ex in the supermarket?', 'nope'],
+  ['What is the most unhinged thing you have done for a crush?', 'What is the most unhinged thing {name} has done for a crush?', 'nope']
+];
+
+// The family-friendly pack: the same questions with the 'nope' ones left out.
+const ABOUT_CLEAN = ABOUT.filter(x => x[2] !== 'nope');
+
+
+
+/* ---------- the same questions in Thai ---------- */
+const TH_ABOUT = [
+  ['ถ้าไม่มีผลตามมาเลยสักอย่าง คุณจะไปนอนกับใคร', 'ถ้าไม่มีผลตามมาเลยสักอย่าง {name} จะไปนอนกับใคร', 'nope'],
+  ['สถานที่ที่แย่ที่สุดที่คุณเคยมีเซ็กซ์คือที่ไหน', 'สถานที่ที่แย่ที่สุดที่ {name} เคยมีเซ็กซ์คือที่ไหน', 'nope'],
+  ['เรื่องโกหกที่ใหญ่ที่สุดที่คุณเคยพูดบนเตียงคืออะไร', 'เรื่องโกหกที่ใหญ่ที่สุดที่ {name} เคยพูดบนเตียงคืออะไร', 'nope'],
+  ['สิ่งที่แปลกที่สุดที่คุณคิดว่าเซ็กซี่คืออะไร', 'สิ่งที่แปลกที่สุดที่ {name} คิดว่าเซ็กซี่คืออะไร', 'nope'],
+  ['ของที่คุณซื้อตอนเมาแล้วบ้าที่สุดคืออะไร', 'ของที่ {name} ซื้อตอนเมาแล้วบ้าที่สุดคืออะไร', 'nope'],
+  ['ในแอปโน้ตของคุณมีอะไรที่ไม่ควรให้ใครเห็นเลย', 'ในแอปโน้ตของ {name} มีอะไรที่ไม่ควรให้ใครเห็นเลย', 'nope'],
+  ['แฟนเก่าจะเตือนแฟนคนต่อไปของคุณว่าอะไร', 'แฟนเก่าจะเตือนแฟนคนต่อไปของ {name} ว่าอะไร', 'nope'],
+  ['คำพูดที่แย่ที่สุดที่คุณเคยพูดตอนทะเลาะกันคืออะไร', 'คำพูดที่แย่ที่สุดที่ {name} เคยพูดตอนทะเลาะกันคืออะไร'],
+  ['เหตุผลงี่เง่าที่สุดที่คุณเคยหายไปเงียบ ๆ ใส่คนอื่นคืออะไร', 'เหตุผลงี่เง่าที่สุดที่ {name} เคยหายไปเงียบ ๆ ใส่คนอื่นคืออะไร'],
+  ['เรื่องที่สิ้นหวังที่สุดที่คุณเคยทำเพื่อเรียกร้องความสนใจคืออะไร', 'เรื่องที่สิ้นหวังที่สุดที่ {name} เคยทำเพื่อเรียกร้องความสนใจคืออะไร'],
+  ['เรื่องแย่ที่สุดที่คุณเคยทำในบ้านคนอื่นคืออะไร', 'เรื่องแย่ที่สุดที่ {name} เคยทำในบ้านคนอื่นคืออะไร'],
+  ['เรื่องแปลกที่สุดที่คุณเคยทำบนเบาะหลังรถแท็กซี่คืออะไร', 'เรื่องแปลกที่สุดที่ {name} เคยทำบนเบาะหลังรถแท็กซี่คืออะไร', 'nope'],
+  ['เรื่องแย่ที่สุดที่คุณเคยทำกับเพื่อนร่วมห้องคืออะไร', 'เรื่องแย่ที่สุดที่ {name} เคยทำกับเพื่อนร่วมห้องคืออะไร'],
+  ['นิสัยตอนนอนที่ไม่น่ารักที่สุดของคุณคืออะไร', 'นิสัยตอนนอนที่ไม่น่ารักที่สุดของ {name} คืออะไร'],
+  ['เรื่องที่คุณเคยเสแสร้งแล้วแย่ที่สุดคืออะไร', 'เรื่องที่ {name} เคยเสแสร้งแล้วแย่ที่สุดคืออะไร', 'nope'],
+  ['เหตุผลที่น่าอายที่สุดที่ทำให้คุณต้องไปโรงพยาบาลคืออะไร', 'เหตุผลที่น่าอายที่สุดที่ทำให้ {name} ต้องไปโรงพยาบาลคืออะไร'],
+  ['เรื่องแปลกที่สุดที่คุณเคยทำตอนอยู่คนเดียวในห้องพักโรงแรมคืออะไร', 'เรื่องแปลกที่สุดที่ {name} เคยทำตอนอยู่คนเดียวในห้องพักโรงแรมคืออะไร', 'nope'],
+  ['มาตรฐานสองชั้นที่ใหญ่ที่สุดของคุณคืออะไร', 'มาตรฐานสองชั้นที่ใหญ่ที่สุดของ {name} คืออะไร'],
+  ['อะไรจะเป็นจุดจบของคุณ', 'อะไรจะเป็นจุดจบของ {name}'],
+  ['เรื่องแย่ที่สุดที่คุณทำทั้งที่ไม่ได้เมาเลยคืออะไร', 'เรื่องแย่ที่สุดที่ {name} ทำทั้งที่ไม่ได้เมาเลยคืออะไร'],
+  ['เรื่องบ้าที่สุดที่คุณเคยทำตอนตีสามคืออะไร', 'เรื่องบ้าที่สุดที่ {name} เคยทำตอนตีสามคืออะไร'],
+  ['เรื่องแย่ที่สุดที่คุณทำแล้วไม่เคยขอโทษเลยคืออะไร', 'เรื่องแย่ที่สุดที่ {name} ทำแล้วไม่เคยขอโทษเลยคืออะไร'],
+  ['ข้ออ้างปลอม ๆ ที่คุณใช้ประจำคืออะไร', 'ข้ออ้างปลอม ๆ ที่ {name} ใช้ประจำคืออะไร'],
+  ['เรื่องแย่ที่สุดที่คุณเคยทำกับมือถือของคนอื่นคืออะไร', 'เรื่องแย่ที่สุดที่ {name} เคยทำกับมือถือของคนอื่นคืออะไร'],
+  ['เรื่องน่าอายที่สุดที่คุณโดนจับได้ว่าทำตอนอยู่ที่ทำงานคืออะไร', 'เรื่องน่าอายที่สุดที่ {name} โดนจับได้ว่าทำตอนอยู่ที่ทำงานคืออะไร'],
+  ['เรื่องแย่ที่สุดเกี่ยวกับตัวเองที่คุณเคยแอบได้ยินคนอื่นพูดคืออะไร', 'เรื่องแย่ที่สุดเกี่ยวกับตัวเองที่ {name} เคยแอบได้ยินคนอื่นพูดคืออะไร'],
+  ['เหตุผลที่ขี้ปะติ๋วที่สุดที่คุณเคยเลิกกับใครสักคนคืออะไร', 'เหตุผลที่ขี้ปะติ๋วที่สุดที่ {name} เคยเลิกกับใครสักคนคืออะไร'],
+  ['เรื่องน่าอายที่สุดที่คุณเคยทำในโซเชียลเพื่อให้ใครสักคนสนใจคืออะไร', 'เรื่องน่าอายที่สุดที่ {name} เคยทำในโซเชียลเพื่อให้ใครสักคนสนใจคืออะไร'],
+  ['ถ้ารู้ว่าจะไม่มีใครรู้เลยสักคน คุณจะทำอะไร', 'ถ้ารู้ว่าจะไม่มีใครรู้เลยสักคน {name} จะทำอะไร', 'nope'],
+  ['คำแนะนำที่แย่ที่สุดที่คุณเคยให้แบบมั่นใจเต็มร้อยคืออะไร', 'คำแนะนำที่แย่ที่สุดที่ {name} เคยให้แบบมั่นใจเต็มร้อยคืออะไร'],
+  ['เรื่องแย่ที่สุดที่คุณเคยทำตอนไปเที่ยวคืออะไร', 'เรื่องแย่ที่สุดที่ {name} เคยทำตอนไปเที่ยวคืออะไร'],
+  ['นิสัยปลอบใจตัวเองที่คุณอายที่สุดคืออะไร', 'นิสัยปลอบใจตัวเองที่ {name} อายที่สุดคืออะไร'],
+  ['ข้อความที่แย่ที่สุดที่คุณส่งไปแล้วรีบกดลบคืออะไร', 'ข้อความที่แย่ที่สุดที่ {name} ส่งไปแล้วรีบกดลบคืออะไร'],
+  ['มีเรื่องอะไรที่คุณไม่เคยบอกใครในห้องนี้เลย', 'มีเรื่องอะไรที่ {name} ไม่เคยบอกใครในห้องนี้เลย'],
+  ['เรื่องแย่ที่สุดที่คุณเคยทำเพื่อเลี่ยงงานคืออะไร', 'เรื่องแย่ที่สุดที่ {name} เคยทำเพื่อเลี่ยงงานคืออะไร'],
+  ['เรื่องล่าสุดที่คุณทำแล้วไม่อยากให้ติดกล้องวงจรปิดคืออะไร', 'เรื่องล่าสุดที่ {name} ทำแล้วไม่อยากให้ติดกล้องวงจรปิดคืออะไร'],
+  ['ความคิดที่หลุดโลกที่สุดที่คุณเคยคิดระหว่างประชุมคืออะไร', 'ความคิดที่หลุดโลกที่สุดที่ {name} เคยคิดระหว่างประชุมคืออะไร'],
+  ['ความลับที่ใหญ่ที่สุดที่คุณเก็บอยู่ตอนนี้คืออะไร', 'ความลับที่ใหญ่ที่สุดที่ {name} เก็บอยู่ตอนนี้คืออะไร'],
+  ['เรื่องเล่าในห้องน้ำที่แย่ที่สุดของคุณคืออะไร', 'เรื่องเล่าในห้องน้ำที่แย่ที่สุดของ {name} คืออะไร'],
+  ['เรื่องเด็ก ๆ ที่สุดที่คุณเคยทำใส่แฟนเก่าคืออะไร', 'เรื่องเด็ก ๆ ที่สุดที่ {name} เคยทำใส่แฟนเก่าคืออะไร'],
+  ['คุณทำเสียงอะไรออกมาโดยที่ตัวเองไม่รู้ตัว', '{name} ทำเสียงอะไรออกมาโดยที่ตัวเองไม่รู้ตัว'],
+  ['เรื่องแย่ที่สุดที่คุณเคยทำในกลุ่มแชตคืออะไร', 'เรื่องแย่ที่สุดที่ {name} เคยทำในกลุ่มแชตคืออะไร'],
+  ['เรื่องน่าอายที่สุดที่คุณเคยทำต่อหน้าคนแปลกหน้าคืออะไร', 'เรื่องน่าอายที่สุดที่ {name} เคยทำต่อหน้าคนแปลกหน้าคืออะไร'],
+  ['ถ้ามีคนกำลังจะเดินสำรวจห้องคุณ คุณจะรีบซ่อนอะไรก่อน', 'ถ้ามีคนกำลังจะเดินสำรวจห้องของ {name} เขาจะรีบซ่อนอะไรก่อน', 'nope'],
+  ['เรื่องที่คุณโกหกแล้วโดนจับได้ซึ่งแย่ที่สุดคืออะไร', 'เรื่องที่ {name} โกหกแล้วโดนจับได้ซึ่งแย่ที่สุดคืออะไร'],
+  ['เรื่องแปลกที่สุดที่คุณเคยทำเพื่อหลบหน้าใครสักคนคืออะไร', 'เรื่องแปลกที่สุดที่ {name} เคยทำเพื่อหลบหน้าใครสักคนคืออะไร'],
+  ['สิ่งที่แย่ที่สุดที่คุณเคยตื่นมาแล้วเจอนอนอยู่ข้าง ๆ คืออะไร', 'สิ่งที่แย่ที่สุดที่ {name} เคยตื่นมาแล้วเจอนอนอยู่ข้าง ๆ คืออะไร', 'nope'],
+  ['อะไรที่จะทำให้คุณเดินออกจากความสัมพันธ์ทันที', 'อะไรที่จะทำให้ {name} เดินออกจากความสัมพันธ์ทันที'],
+  ['เรื่องบ้าที่สุดที่คุณเคยทำเพราะความหึงคืออะไร', 'เรื่องบ้าที่สุดที่ {name} เคยทำเพราะความหึงคืออะไร'],
+  ['เรื่องแย่ที่สุดที่คนแปลกหน้าเคยเห็นคุณทำคืออะไร', 'เรื่องแย่ที่สุดที่คนแปลกหน้าเคยเห็น {name} ทำคืออะไร'],
+  ['ความสามารถพิเศษที่ไร้ประโยชน์ที่สุดของคุณคืออะไร', 'ความสามารถพิเศษที่ไร้ประโยชน์ที่สุดของ {name} คืออะไร'],
+  ['ตอนเจ็ดขวบ คุณอยากโตขึ้นเป็นอะไร', 'ตอนเจ็ดขวบ {name} อยากโตขึ้นเป็นอะไร'],
+  ['เรื่องแปลกที่สุดที่คุณเคยเชื่อตอนเด็กคืออะไร', 'เรื่องแปลกที่สุดที่ {name} เคยเชื่อตอนเด็กคืออะไร'],
+  ['อาหารอะไรที่ใคร ๆ ก็ชอบ แต่คุณแอบเกลียด', 'อาหารอะไรที่ใคร ๆ ก็ชอบ แต่ {name} แอบเกลียด'],
+  ['เพลงน่าอายเพลงไหนที่คุณร้องได้ทุกคำ', 'เพลงน่าอายเพลงไหนที่ {name} ร้องได้ทุกคำ'],
+  ['อีเมลหรือชื่อผู้ใช้อันแรกในชีวิตของคุณคืออะไร', 'อีเมลหรือชื่อผู้ใช้อันแรกในชีวิตของ {name} คืออะไร'],
+  ['เหตุผลไร้สาระที่สุดที่ทำให้คุณหมดใจกับใครสักคนคืออะไร', 'เหตุผลไร้สาระที่สุดที่ทำให้ {name} หมดใจกับใครสักคนคืออะไร'],
+  ['ของแปลกที่สุดที่คุณเคยกินคืออะไร', 'ของแปลกที่สุดที่ {name} เคยกินคืออะไร'],
+  ['ของขวัญที่แย่ที่สุดที่คุณเคยได้รับคืออะไร', 'ของขวัญที่แย่ที่สุดที่ {name} เคยได้รับคืออะไร'],
+  ['คุณกลัวอะไรแบบไม่มีเหตุผลเลย', '{name} กลัวอะไรแบบไม่มีเหตุผลเลย'],
+  ['เรื่องที่ทำให้คุณโดนทำโทษหนักที่สุดตอนเรียนคืออะไร', 'เรื่องที่ทำให้ {name} โดนทำโทษหนักที่สุดตอนเรียนคืออะไร'],
+  ['คุณเคยเจ็บตัวด้วยวิธีที่โง่ที่สุดยังไง', '{name} เคยเจ็บตัวด้วยวิธีที่โง่ที่สุดยังไง'],
+  ['งานที่แย่ที่สุดที่คุณเคยทำคืองานอะไร', 'งานที่แย่ที่สุดที่ {name} เคยทำคืองานอะไร'],
+  ['คนดังคนแรกที่คุณแอบปลื้มคือใคร', 'คนดังคนแรกที่ {name} แอบปลื้มคือใคร'],
+  ['เล่าเดตที่แย่ที่สุดของคุณแบบสั้น ๆ ไม่เกินห้าคำ', 'เล่าเดตที่แย่ที่สุดของ {name} แบบสั้น ๆ ไม่เกินห้าคำ'],
+  ['เวลาอยู่บ้านคนเดียว คุณทำอะไรที่ไม่มีวันทำต่อหน้าคนอื่น', 'เวลาอยู่บ้านคนเดียว {name} ทำอะไรที่ไม่มีวันทำต่อหน้าคนอื่น'],
+  ['เรื่องโกหกล่าสุดที่คุณพูดคืออะไร', 'เรื่องโกหกล่าสุดที่ {name} พูดคืออะไร'],
+  ['คุณแกล้งทำเป็นชอบอะไร', '{name} แกล้งทำเป็นชอบอะไร'],
+  ['เรื่องเด็ก ๆ ที่สุดที่คุณยังทำอยู่คืออะไร', 'เรื่องเด็ก ๆ ที่สุดที่ {name} ยังทำอยู่คืออะไร'],
+  ['ที่แปลกที่สุดที่คุณเคยเผลอหลับคือที่ไหน', 'ที่แปลกที่สุดที่ {name} เคยเผลอหลับคือที่ไหน'],
+  ['กลิ่นอะไรที่คุณชอบ แต่คนส่วนใหญ่เกลียด', 'กลิ่นอะไรที่ {name} ชอบ แต่คนส่วนใหญ่เกลียด'],
+  ['ช่วงชีวิตที่น่าอายที่สุดของคุณคือช่วงไหน', 'ช่วงชีวิตที่น่าอายที่สุดของ {name} คือช่วงไหน'],
+  ['ของแพงที่สุดที่คุณเคยทำพังคืออะไร', 'ของแพงที่สุดที่ {name} เคยทำพังคืออะไร'],
+  ['เรื่องแย่ที่สุดที่คุณเคยทำตอนเมาคืออะไร', 'เรื่องแย่ที่สุดที่ {name} เคยทำตอนเมาคืออะไร', 'nope'],
+  ['เพลงประจำตัวของคุณเวลาร้องคาราโอเกะคือเพลงอะไร', 'เพลงประจำตัวของ {name} เวลาร้องคาราโอเกะคือเพลงอะไร'],
+  ['ที่บ้านเรียกคุณว่าอะไร', 'ที่บ้านเรียก {name} ว่าอะไร'],
+  ['อะไรที่ทำให้คุณหมดอารมณ์กับใครสักคนได้ในทันที', 'อะไรที่ทำให้ {name} หมดอารมณ์กับใครสักคนได้ในทันที'],
+  ['ของแปลกที่สุดที่อยู่ใกล้มือคุณตอนนี้คืออะไร', 'ของแปลกที่สุดที่อยู่ใกล้มือ {name} ตอนนี้คืออะไร'],
+  ['ครั้งล่าสุดที่คุณร้องไห้ คุณร้องเรื่องอะไร', 'ครั้งล่าสุดที่ {name} ร้องไห้ ร้องเรื่องอะไร'],
+  ['ซีรีส์หรือรายการที่คุณแอบดูแต่ไม่กล้าบอกใครคือเรื่องอะไร', 'ซีรีส์หรือรายการที่ {name} แอบดูแต่ไม่กล้าบอกใครคือเรื่องอะไร'],
+  ['ของไร้สาระที่สุดที่คุณเคยเสียเงินซื้อคืออะไร', 'ของไร้สาระที่สุดที่ {name} เคยเสียเงินซื้อคืออะไร'],
+  ['คุณชอบกินอะไรคู่กับอะไร ที่คนอื่นเห็นแล้วรับไม่ได้', '{name} ชอบกินอะไรคู่กับอะไร ที่คนอื่นเห็นแล้วรับไม่ได้'],
+  ['เรื่องที่คุณโม้เกินจริงที่สุดในเรซูเม่คืออะไร', 'เรื่องที่ {name} โม้เกินจริงที่สุดในเรซูเม่คืออะไร'],
+  ['คุณเคยไม่อาบน้ำนานที่สุดกี่วัน', '{name} เคยไม่อาบน้ำนานที่สุดกี่วัน'],
+  ['สิ่งล่าสุดที่คุณค้นหาในมือถือคืออะไร', 'สิ่งล่าสุดที่ {name} ค้นหาในมือถือคืออะไร'],
+  ['ถ้าล่องหนได้หนึ่งวัน คุณจะทำอะไรเป็นอย่างแรก', 'ถ้าล่องหนได้หนึ่งวัน {name} จะทำอะไรเป็นอย่างแรก'],
+  ['ทรงผมที่แย่ที่สุดที่คุณเคยตัดคือทรงอะไร', 'ทรงผมที่แย่ที่สุดที่ {name} เคยตัดคือทรงอะไร'],
+  ['คุณจริงจังกับการเอาชนะคนอื่นเกินเหตุในเรื่องอะไร', '{name} จริงจังกับการเอาชนะคนอื่นเกินเหตุในเรื่องอะไร'],
+  ['ตอนเด็กคุณโดนดุเรื่องอะไรบ่อยที่สุด', 'ตอนเด็ก {name} โดนดุเรื่องอะไรบ่อยที่สุด'],
+  ['ความเห็นของคุณที่คนอื่นน่าจะเถียงมากที่สุดคืออะไร', 'ความเห็นของ {name} ที่คนอื่นน่าจะเถียงมากที่สุดคืออะไร'],
+  ['เรื่องบ้าบอที่สุดที่คุณเคยทำเพื่อเงินคืออะไร', 'เรื่องบ้าบอที่สุดที่ {name} เคยทำเพื่อเงินคืออะไร'],
+  ['ทักษะที่ไร้ประโยชน์ที่สุดของคุณคืออะไร', 'ทักษะที่ไร้ประโยชน์ที่สุดของ {name} คืออะไร'],
+  ['ถ้ามีลูก คุณจะตั้งชื่อลูกว่าอะไร', 'ถ้ามีลูก {name} จะตั้งชื่อลูกว่าอะไร'],
+  ['ข้อความที่แย่ที่สุดที่คุณเคยส่งผิดคนคืออะไร', 'ข้อความที่แย่ที่สุดที่ {name} เคยส่งผิดคนคืออะไร'],
+  ['นิสัยเสียที่สุดของคุณคืออะไร', 'นิสัยเสียที่สุดของ {name} คืออะไร'],
+  ['หนังสืออัตชีวประวัติของคุณจะชื่อว่าอะไร', 'หนังสืออัตชีวประวัติของ {name} จะชื่อว่าอะไร'],
+  ['สิ่งที่น่าอายที่สุดในประวัติการค้นหาของคุณคืออะไร', 'สิ่งที่น่าอายที่สุดในประวัติการค้นหาของ {name} คืออะไร'],
+  ['เวลาเมา คุณสั่งอะไรกินทุกครั้ง', 'เวลาเมา {name} สั่งอะไรกินทุกครั้ง'],
+  ['นิสัยท็อกซิกของคุณคืออะไร', 'นิสัยท็อกซิกของ {name} คืออะไร'],
+  ['ข้ออ้างที่แย่ที่สุดที่คุณเคยใช้เทนัดคืออะไร', 'ข้ออ้างที่แย่ที่สุดที่ {name} เคยใช้เทนัดคืออะไร'],
+  ['ถ้าโดนจับ คุณจะโดนข้อหาอะไร', 'ถ้าโดนจับ {name} จะโดนข้อหาอะไร'],
+  ['เรื่องน่าอายที่สุดที่พ่อแม่เคยจับได้ว่าคุณทำคืออะไร', 'เรื่องน่าอายที่สุดที่พ่อแม่เคยจับได้ว่า {name} ทำคืออะไร'],
+  ['เล่าจูบที่แย่ที่สุดของคุณในห้าคำหรือน้อยกว่า', 'เล่าจูบที่แย่ที่สุดของ {name} ในห้าคำหรือน้อยกว่า', 'nope'],
+  ['สัญญาณอันตรายของคุณในความสัมพันธ์คืออะไร', 'สัญญาณอันตรายของ {name} ในความสัมพันธ์คืออะไร'],
+  ['ความฝันที่แปลกที่สุดที่คุณจำได้คืออะไร', 'ความฝันที่แปลกที่สุดที่ {name} จำได้คืออะไร'],
+  ['สิ่งที่แปลกที่สุดที่คุณแอบปลื้มคืออะไร', 'สิ่งที่แปลกที่สุดที่ {name} แอบปลื้มคืออะไร'],
+  ['ของที่ไร้ประโยชน์ที่สุดที่คุณมีแต่ไม่ยอมทิ้งคืออะไร', 'ของที่ไร้ประโยชน์ที่สุดที่ {name} มีแต่ไม่ยอมทิ้งคืออะไร'],
+  ['เรื่องที่คุณรำคาญแบบไม่มีเหตุผลที่สุดคืออะไร', 'เรื่องที่ {name} รำคาญแบบไม่มีเหตุผลที่สุดคืออะไร'],
+  ['คำพูดที่แย่ที่สุดที่คุณเคยพูดกับครูหรือเจ้านายคืออะไร', 'คำพูดที่แย่ที่สุดที่ {name} เคยพูดกับครูหรือเจ้านายคืออะไร'],
+  ['ถ้าถูกลอตเตอรี่ คุณจะซื้ออะไรเป็นอย่างแรก', 'ถ้าถูกลอตเตอรี่ {name} จะซื้ออะไรเป็นอย่างแรก'],
+  ['เรื่องน่าอายที่สุดที่คุณเคยทำเพื่อให้คนที่ชอบสนใจคืออะไร', 'เรื่องน่าอายที่สุดที่ {name} เคยทำเพื่อให้คนที่ชอบสนใจคืออะไร'],
+  ['ถ้าคุณเป็นนักเต้นระบำเปลื้องผ้า จะใช้ชื่อในวงการว่าอะไร', 'ถ้า {name} เป็นนักเต้นระบำเปลื้องผ้า จะใช้ชื่อในวงการว่าอะไร', 'nope'],
+  ['สถานที่ที่แย่ที่สุดที่คุณเคยอ้วกคือที่ไหน', 'สถานที่ที่แย่ที่สุดที่ {name} เคยอ้วกคือที่ไหน', 'nope'],
+  ['เรื่องไร้สาระที่สุดที่คุณเคยเถียงกับคนอื่นคืออะไร', 'เรื่องไร้สาระที่สุดที่ {name} เคยเถียงกับคนอื่นคืออะไร'],
+  ['รูปล่าสุดที่คุณถ่ายคือรูปอะไร', 'รูปล่าสุดที่ {name} ถ่ายคือรูปอะไร'],
+  ['ความสามารถลับบนเตียงของคุณคืออะไร', 'ความสามารถลับบนเตียงของ {name} คืออะไร', 'nope'],
+  ['เรื่องแย่ที่สุดที่คุณเคยทำในงานแต่งงานคืออะไร', 'เรื่องแย่ที่สุดที่ {name} เคยทำในงานแต่งงานคืออะไร'],
+  ['คุณคิดเรื่องอะไรตอนอาบน้ำ', '{name} คิดเรื่องอะไรตอนอาบน้ำ'],
+  ['มุกจีบที่แย่ที่สุดที่คุณเคยใช้หรือเคยโดนคืออะไร', 'มุกจีบที่แย่ที่สุดที่ {name} เคยใช้หรือเคยโดนคืออะไร'],
+  ['คุณเคยขโมยอะไร', '{name} เคยขโมยอะไร'],
+  ['ของที่แย่ที่สุดที่คุณเคยฝืนกินเพราะเกรงใจคืออะไร', 'ของที่แย่ที่สุดที่ {name} เคยฝืนกินเพราะเกรงใจคืออะไร'],
+  ['สิ่งที่แปลกที่สุดที่คุณทำก่อนนอนคืออะไร', 'สิ่งที่แปลกที่สุดที่ {name} ทำก่อนนอนคืออะไร'],
+  ['ถ้าได้เป็นเพศตรงข้ามหนึ่งวัน คุณจะทำอะไร', 'ถ้าได้เป็นเพศตรงข้ามหนึ่งวัน {name} จะทำอะไร', 'nope'],
+  ['สิ่งที่น่าอายที่สุดที่คุณเคยโพสต์ลงโซเชียลคืออะไร', 'สิ่งที่น่าอายที่สุดที่ {name} เคยโพสต์ลงโซเชียลคืออะไร'],
+  ['เรื่องโกหกที่แย่ที่สุดที่คุณเคยบอกพ่อแม่คืออะไร', 'เรื่องโกหกที่แย่ที่สุดที่ {name} เคยบอกพ่อแม่คืออะไร'],
+  ['ถ้าคุณไปสาย ส่วนใหญ่เป็นเพราะอะไร', 'ถ้า {name} ไปสาย ส่วนใหญ่เป็นเพราะอะไร'],
+  ['เรื่องน่าขนลุกที่สุดที่คุณเคยทำตอนวัยรุ่นคืออะไร', 'เรื่องน่าขนลุกที่สุดที่ {name} เคยทำตอนวัยรุ่นคืออะไร'],
+  ['ของที่แย่ที่สุดในตู้เย็นของคุณตอนนี้คืออะไร', 'ของที่แย่ที่สุดในตู้เย็นของ {name} ตอนนี้คืออะไร'],
+  ['สเปกของคุณในสามคำคืออะไร', 'สเปกของ {name} ในสามคำคืออะไร'],
+  ['สถานที่ที่น่าอึดอัดที่สุดที่คุณเคยบังเอิญเจอแฟนเก่าคือที่ไหน', 'สถานที่ที่น่าอึดอัดที่สุดที่ {name} เคยบังเอิญเจอแฟนเก่าคือที่ไหน'],
+  ['เรื่องไร้สาระที่สุดที่ทำให้คุณร้องไห้คืออะไร', 'เรื่องไร้สาระที่สุดที่ทำให้ {name} ร้องไห้คืออะไร'],
+  ['อะไรทำให้คุณหมดอารมณ์ที่สุด', 'อะไรทำให้ {name} หมดอารมณ์ที่สุด', 'nope'],
+  ['ชื่อเล่นไหนที่คุณไม่อยากให้ใครรู้', 'ชื่อเล่นไหนที่ {name} ไม่อยากให้ใครรู้'],
+  ['เรื่องแย่ที่สุดที่คุณเคยทำแล้วโยนความผิดให้คนอื่นคืออะไร', 'เรื่องแย่ที่สุดที่ {name} เคยทำแล้วโยนความผิดให้คนอื่นคืออะไร'],
+  ['ของชิ้นล่าสุดที่คุณซื้อแล้วเสียดายเงินคืออะไร', 'ของชิ้นล่าสุดที่ {name} ซื้อแล้วเสียดายเงินคืออะไร'],
+  ['คำชมที่แปลกที่สุดที่คุณเคยได้รับคืออะไร', 'คำชมที่แปลกที่สุดที่ {name} เคยได้รับคืออะไร'],
+  ['ถ้าเหลือเวลาบนโลกวันสุดท้าย คุณจะทำอะไร', 'ถ้าเหลือเวลาบนโลกวันสุดท้าย {name} จะทำอะไร'],
+  ['มีอะไรที่โตเป็นผู้ใหญ่แล้วคุณก็ยังทำไม่เป็น', 'มีอะไรที่โตเป็นผู้ใหญ่แล้ว {name} ก็ยังทำไม่เป็น'],
+  ['การแต่งตัวที่พลาดที่สุดในชีวิตของคุณคืออะไร', 'การแต่งตัวที่พลาดที่สุดในชีวิตของ {name} คืออะไร'],
+  ['คำพูดที่น่าอายที่สุดที่คุณเคยพูดบนเตียงคืออะไร', 'คำพูดที่น่าอายที่สุดที่ {name} เคยพูดบนเตียงคืออะไร', 'nope'],
+  ['การแก้แค้นที่ขี้น้อยใจที่สุดที่คุณเคยทำคืออะไร', 'การแก้แค้นที่ขี้น้อยใจที่สุดที่ {name} เคยทำคืออะไร'],
+  ['คุณโกหกเรื่องอะไรในแอปหาคู่', '{name} โกหกเรื่องอะไรในแอปหาคู่', 'nope'],
+  ['ภาพที่แย่ที่สุดที่คุณเคยเปิดประตูไปเจอคืออะไร', 'ภาพที่แย่ที่สุดที่ {name} เคยเปิดประตูไปเจอคืออะไร', 'nope'],
+  ['อาหารอย่างเดียวที่คุณเลิกกินไม่ได้เด็ดขาดคืออะไร', 'อาหารอย่างเดียวที่ {name} เลิกกินไม่ได้เด็ดขาดคืออะไร'],
+  ['อาการเมาค้างครั้งล่าสุดของคุณมาจากอะไร', 'อาการเมาค้างครั้งล่าสุดของ {name} มาจากอะไร', 'nope'],
+  ['สิ่งที่น่าอายที่สุดในมือถือของคุณตอนนี้คืออะไร', 'สิ่งที่น่าอายที่สุดในมือถือของ {name} ตอนนี้คืออะไร', 'nope'],
+  ['วันหนึ่งคุณจะดังเพราะเรื่องอะไร', 'วันหนึ่ง {name} จะดังเพราะเรื่องอะไร'],
+
+  /* ---------- newer ones ---------- */
+  ['เหตุผลจุกจิกที่สุดที่คุณเคยกดเลิกติดตามใครคืออะไร', 'เหตุผลจุกจิกที่สุดที่ {name} เคยกดเลิกติดตามใครคืออะไร'],
+  ['อะไรคือสิ่งที่คุณกลัวแบบไม่มีเหตุผลที่สุด', 'อะไรคือสิ่งที่ {name} กลัวแบบไม่มีเหตุผลที่สุด'],
+  ['ความผิดพลาดที่แพงที่สุดของคุณคืออะไร', 'ความผิดพลาดที่แพงที่สุดของ {name} คืออะไร'],
+  ['ถ้าคุณจะดัง คุณจะดังเรื่องอะไร', 'ถ้า {name} จะดัง จะดังเรื่องอะไร'],
+  ['นิสัยเสียของคุณเวลาไปร้านอาหารคืออะไร', 'นิสัยเสียของ {name} เวลาไปร้านอาหารคืออะไร'],
+  ['เรื่องน่าอายที่สุดที่คุณเคยทำตอนสัมภาษณ์งานคืออะไร', 'เรื่องน่าอายที่สุดที่ {name} เคยทำตอนสัมภาษณ์งานคืออะไร'],
+  ['เรื่องเล็ก ๆ อะไรที่คุณยอมเถียงจนตัวตาย', 'เรื่องเล็ก ๆ อะไรที่ {name} ยอมเถียงจนตัวตาย'],
+  ['ชุดที่แย่ที่สุดที่คุณเคยใส่ด้วยความมั่นใจเต็มร้อยคือชุดอะไร', 'ชุดที่แย่ที่สุดที่ {name} เคยใส่ด้วยความมั่นใจเต็มร้อยคือชุดอะไร'],
+  ['ของกินตอนตีสามของคุณคืออะไร', 'ของกินตอนตีสามของ {name} คืออะไร'],
+  ['เรื่องประหลาดที่สุดที่เคยทำให้คุณร้องไห้คืออะไร', 'เรื่องประหลาดที่สุดที่เคยทำให้ {name} ร้องไห้คืออะไร'],
+  ['คำแนะนำแย่ ๆ อะไรที่คุณเอาไปทำจริงจัง', 'คำแนะนำแย่ ๆ อะไรที่ {name} เอาไปทำจริงจัง'],
+  ['เรื่องดราม่าที่สุดที่คุณเคยทำผ่านแชตคืออะไร', 'เรื่องดราม่าที่สุดที่ {name} เคยทำผ่านแชตคืออะไร'],
+  ['ถ้าคุณกลายเป็นตัวร้าย จุดเริ่มต้นจะมาจากเรื่องอะไร', 'ถ้า {name} กลายเป็นตัวร้าย จุดเริ่มต้นจะมาจากเรื่องอะไร'],
+  ['นิสัยไหนของคุณที่ดูน่าสงสัยที่สุด', 'นิสัยไหนของ {name} ที่ดูน่าสงสัยที่สุด'],
+  ['เรื่องขี้เกียจที่สุดที่คุณเคยทำคืออะไร', 'เรื่องขี้เกียจที่สุดที่ {name} เคยทำคืออะไร'],
+  ['ของไร้ประโยชน์ที่สุดที่คุณมีคืออะไร', 'ของไร้ประโยชน์ที่สุดที่ {name} มีคืออะไร'],
+  ['อะไรทำให้คุณเดินออกจากงานปาร์ตี้ทันที', 'อะไรทำให้ {name} เดินออกจากงานปาร์ตี้ทันที'],
+  ['เรื่องเล็กแค่ไหนที่ทำให้ทั้งวันของคุณพังได้', 'เรื่องเล็กแค่ไหนที่ทำให้ทั้งวันของ {name} พังได้'],
+  ['ถ้าคุณมีรายการเรียลลิตี้ จะชื่อว่าอะไร', 'ถ้า {name} มีรายการเรียลลิตี้ จะชื่อว่าอะไร'],
+  ['เพลงน่าอายที่สุดที่คุณฟังวนอยู่ตอนนี้คือเพลงอะไร', 'เพลงน่าอายที่สุดที่ {name} ฟังวนอยู่ตอนนี้คือเพลงอะไร'],
+  ['ของขวัญที่แย่ที่สุดที่คุณเคยให้คนอื่นคืออะไร', 'ของขวัญที่แย่ที่สุดที่ {name} เคยให้คนอื่นคืออะไร'],
+  ['คุณหลงเชื่ออะไรเกี่ยวกับตัวเองแบบไม่มีมูลที่สุด', '{name} หลงเชื่ออะไรเกี่ยวกับตัวเองแบบไม่มีมูลที่สุด'],
+  ['ตอนนี้ในกระเป๋าคุณมีอะไรที่มั่วที่สุด', 'ตอนนี้ในกระเป๋าของ {name} มีอะไรที่มั่วที่สุด'],
+  ['คำโกหกที่แย่ที่สุดที่คุณใช้เบี้ยวนัดคืออะไร', 'คำโกหกที่แย่ที่สุดที่ {name} ใช้เบี้ยวนัดคืออะไร'],
+  ['ท่าไม้ตายของคุณในงานปาร์ตี้คืออะไร', 'ท่าไม้ตายของ {name} ในงานปาร์ตี้คืออะไร'],
+  ['ของแปลกที่สุดที่คุณเคยกินตอนตีสองคืออะไร', 'ของแปลกที่สุดที่ {name} เคยกินตอนตีสองคืออะไร'],
+  ['เรื่องแย่ที่สุดที่คุณทำตอนไม่ได้นอนคืออะไร', 'เรื่องแย่ที่สุดที่ {name} ทำตอนไม่ได้นอนคืออะไร'],
+  ['การแก้แค้นจุกจิกที่สุดของคุณคืออะไร', 'การแก้แค้นจุกจิกที่สุดของ {name} คืออะไร'],
+  ['ฉายาที่ฟังแล้วเจ็บที่สุดของคุณคืออะไร', 'ฉายาที่ฟังแล้วเจ็บที่สุดของ {name} คืออะไร'],
+  ['ความสามารถพิเศษที่ไร้ประโยชน์ที่สุดของคุณคืออะไร', 'ความสามารถพิเศษที่ไร้ประโยชน์ที่สุดของ {name} คืออะไร'],
+  ['คุณเคยตกลงอะไรไปตอนครึ่งหลับครึ่งตื่น', '{name} เคยตกลงอะไรไปตอนครึ่งหลับครึ่งตื่น'],
+  ['คุณเคยโอเวอร์รีแอคต์กลางที่สาธารณะเรื่องอะไรหนักที่สุด', '{name} เคยโอเวอร์รีแอคต์กลางที่สาธารณะเรื่องอะไรหนักที่สุด'],
+  ['อะไรที่คุณชอบแต่ไม่มีวันยอมรับ', 'อะไรที่ {name} ชอบแต่ไม่มีวันยอมรับ'],
+  ['คำชมที่แปลกที่สุดที่คุณเคยได้รับคืออะไร', 'คำชมที่แปลกที่สุดที่ {name} เคยได้รับคืออะไร'],
+  ['เรื่องไร้สาระที่สุดที่คุณเคยเถียงกับใครคือเรื่องอะไร', 'เรื่องไร้สาระที่สุดที่ {name} เคยเถียงกับใครคือเรื่องอะไร'],
+  ['คุณเคยทำอะไรเพื่อเลี่ยงไม่ต้องคุยกับใคร', '{name} เคยทำอะไรเพื่อเลี่ยงไม่ต้องคุยกับใคร'],
+  ['เพลงที่คุณโดนจับได้ว่าร้องแล้วน่าอายที่สุดคือเพลงอะไร', 'เพลงที่ {name} โดนจับได้ว่าร้องแล้วน่าอายที่สุดคือเพลงอะไร'],
+  ['นิสัยเสียของคุณเวลานั่งรถคนอื่นคืออะไร', 'นิสัยเสียของ {name} เวลานั่งรถคนอื่นคืออะไร'],
+  ['มื้อสุดท้ายของคุณจะกินอะไร', 'มื้อสุดท้ายของ {name} จะกินอะไร'],
+  ['ถ้าบ้านไฟไหม้ คุณจะคว้าอะไรออกมาก่อน', 'ถ้าบ้านไฟไหม้ {name} จะคว้าอะไรออกมาก่อน'],
+  ['อยู่บ้านเดียวกับคุณแล้วแย่ตรงไหนที่สุด', 'อยู่บ้านเดียวกับ {name} แล้วแย่ตรงไหนที่สุด'],
+  ['ในห้องนี้ คุณจะโทรหาใครตอนตีสี่', 'ในห้องนี้ {name} จะโทรหาใครตอนตีสี่'],
+  ['ในห้องนี้ ใครจะรอดนานที่สุดในหนังผี', 'ในห้องนี้ {name} คิดว่าใครจะรอดนานที่สุดในหนังผี'],
+  ['ในห้องนี้ ใครให้คำแนะนำแย่ที่สุด', 'ในห้องนี้ {name} คิดว่าใครให้คำแนะนำแย่ที่สุด'],
+  ['ในห้องนี้ คุณอยากสลับชีวิตกับใครสักหนึ่งอาทิตย์', 'ในห้องนี้ {name} อยากสลับชีวิตกับใครสักหนึ่งอาทิตย์'],
+  ['ในห้องนี้ ใครโกหกเนียนที่สุด', 'ในห้องนี้ {name} คิดว่าใครโกหกเนียนที่สุด'],
+  ['ในห้องนี้ คุณกล้ายื่นมือถือที่ปลดล็อกแล้วให้ใคร', 'ในห้องนี้ {name} กล้ายื่นมือถือที่ปลดล็อกแล้วให้ใคร', 'nope'],
+  ['ในห้องนี้ เวลามีเรื่อง คุณอยากได้ใครอยู่ข้างคุณ', 'ในห้องนี้ เวลามีเรื่อง {name} อยากได้ใครอยู่ข้าง'],
+  ['ในห้องนี้ ใครมาสายตลอด', 'ในห้องนี้ {name} คิดว่าใครมาสายตลอด'],
+  ['ในคลังรูปของคุณมีอะไรที่หลุดโลกที่สุด', 'ในคลังรูปของ {name} มีอะไรที่หลุดโลกที่สุด', 'nope'],
+  ['สิ่งสุดท้ายที่คุณเสิร์ชหาคืออะไร', 'สิ่งสุดท้ายที่ {name} เสิร์ชหาคืออะไร', 'nope'],
+  ['สกรีนช็อตที่แย่ที่สุดที่คุณเคยส่งให้ใครคืออะไร', 'สกรีนช็อตที่แย่ที่สุดที่ {name} เคยส่งให้ใครคืออะไร', 'nope'],
+  ['ถ้าล่องหนได้หนึ่งวัน คุณจะทำอะไร', 'ถ้าล่องหนได้หนึ่งวัน {name} จะทำอะไร', 'nope'],
+  ['นิสัยแย่ที่สุดของคุณตอนไม่มีใครเห็นคืออะไร', 'นิสัยแย่ที่สุดของ {name} ตอนไม่มีใครเห็นคืออะไร', 'nope'],
+  ['เรื่องน่าอายที่สุดที่เกิดจากออโต้คอร์เรกต์ของคุณคืออะไร', 'เรื่องน่าอายที่สุดที่เกิดจากออโต้คอร์เรกต์ของ {name} คืออะไร', 'nope'],
+  ['ถ้าเจอแฟนเก่าในซูเปอร์มาร์เก็ต คุณจะทำยังไง', 'ถ้าเจอแฟนเก่าในซูเปอร์มาร์เก็ต {name} จะทำยังไง', 'nope'],
+  ['เรื่องหลุดโลกที่สุดที่คุณเคยทำเพื่อคนที่แอบชอบคืออะไร', 'เรื่องหลุดโลกที่สุดที่ {name} เคยทำเพื่อคนที่แอบชอบคืออะไร', 'nope']
+];
+
+const TH_CLEAN = TH_ABOUT.filter(x => x[2] !== 'nope');
+
+
+
+/* =====================================================
+   THE SCORES. Change these numbers and nothing else breaks.
+   ===================================================== */
+const FIND = 4;    // points for picking out the honest answer
+const FOOL = 2;    // points for each friend who falls for the lie you wrote
+const KNOWN = 4;   // points the person the question is about earns for EACH friend who finds their truth
+const FAVS = 2;    // favourite votes: how many ♥ each player can give per question
+
+// Two answers count as the same if they match once case, punctuation and "a/an/the" are ignored.
+const tidy = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu, ' ').replace(/\b(a|an|the)\b/g, ' ').replace(/\s+/g, ' ').trim();
+
+(() => {
+  'use strict';
+
+  const PREFIX = 'knewit-v1-';
+  const MAX_LEN = 60;
+  const MAX_PLAYERS = 10;
+  const MIN_PLAYERS = 3;        // one to tell the truth, one to lie, one to guess
+  const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
+
+  /* ---------------- LANGUAGE ----------------
+     English is written straight into the code. This is the Thai for every line of it.
+     A line that is missing here simply shows in English. {0}, {1} are filled in by the game. */
+  const TH_UI = {
+    'Knew It!': 'ว่าแล้ว!',
+    'One of you tells the truth. The rest make it up.': 'คนหนึ่งตอบความจริง ที่เหลือมั่วล้วน ๆ',
+    'Your name': 'ชื่อของคุณ', 'e.g. Sam': 'เช่น มายด์', 'Create a room': 'สร้างห้อง', 'or join with a code': 'หรือเข้าห้องด้วยรหัส',
+    'Room code': 'รหัสห้อง', 'Join': 'เข้าห้อง',
+    'Everyone takes a turn at being the one the question is about.': 'ทุกคนจะได้เวียนกันเป็นเจ้าของคำถาม',
+    '{0} to {1} players, each on their own phone or laptop.': 'เล่นได้ {0} ถึง {1} คน ใช้มือถือหรือคอมของใครของมัน',
+    'How to play': 'วิธีเล่น',
+    'Jasmine': 'จัสมิน', 'Emily': 'เอมิลี่', 'Moji': 'โมจิ',
+    'A nosy question comes up about <b>{0}</b>. She gets it asked of her and answers honestly. {1} and {2} get it asked about her, and make something up.':
+      'คำถามสอดรู้สอดเห็นเกี่ยวกับ <b>{0}</b> ขึ้นมา เธอเห็นคำถามที่ถามตัวเองและตอบตามจริง ส่วน {1} และ {2} เห็นคำถามที่ถามถึงเธอ แล้วแต่งคำตอบขึ้นมา',
+    'The answers appear together. Everyone but {0} picks the one they think is really her.':
+      'คำตอบทั้งหมดขึ้นมาปนกัน ทุกคนยกเว้น {0} เลือกข้อที่คิดว่าเป็นเธอตัวจริง',
+    '<b>{0}</b> for finding the truth, <b>{1}</b> for each friend who falls for yours, and <b>{2}</b> to {3} for every person who knew her.':
+      'หาความจริงเจอได้ <b>{0}</b> คะแนน หลอกเพื่อนได้คนละ <b>{1}</b> คะแนน และ {3} ได้ <b>{2}</b> คะแนนต่อเพื่อนหนึ่งคนที่รู้จักเธอดีพอ',
+    'What is the most chaotic thing in {0}\u2019s bag right now?': 'ตอนนี้ในกระเป๋าของ {0} มีอะไรที่มั่วที่สุด',
+    'half a croissant': 'ครัวซองต์ครึ่งอัน', 'a single sock': 'ถุงเท้าข้างเดียว', 'six lip balms': 'ลิปมัน 6 แท่ง',
+    'Need 1 more player': 'ขาดอีก 1 คน', '{0} more players needed': 'ขาดอีก {0} คน',
+    'Questions in': 'คำถามเป็นภาษา', 'How many': 'จำนวนข้อ',
+    'Family-friendly': 'เวอร์ชันสุภาพ', '{0} questions': '{0} คำถาม',
+    'Waiting for the host to start. {0} questions.': 'รอเจ้าของห้องเริ่มเกม · {0} ข้อ',
+    'Waiting for the host to start. {0} questions, family-friendly.': 'รอเจ้าของห้องเริ่มเกม · {0} ข้อ · เวอร์ชันสุภาพ',
+    'Allow skipping': 'อนุญาตให้ข้าม', 'host can carry on without waiting': 'เจ้าของห้องไปต่อได้โดยไม่ต้องรอ',
+    'Swap question': 'เปลี่ยนคำถาม', 'The host swapped the question.': 'เจ้าของห้องเปลี่ยนคำถามแล้ว',
+    'Favourite votes': 'โหวตคำตอบที่ชอบ', 'tap ♥ on the answers you like, with a prize for the most loved': 'แตะ ♥ ให้คำตอบที่ชอบ มีรางวัลขวัญใจมหาชนด้วย',
+    'Tap ♥ on up to {0} answers you like.': 'แตะ ♥ ให้คำตอบที่คุณชอบได้สูงสุด {0} ข้อ', 'You have {0} ♥ left.': 'คุณเหลือ ♥ อีก {0} ดวง',
+    'Both ♥ given. Tap one to take it back.': 'ให้ ♥ ครบแล้ว แตะอีกครั้งเพื่อเอาคืน', 'Crowd favourite': 'ขวัญใจมหาชน',
+    'Nobody got a ♥ this game.': 'เกมนี้ไม่มีใครได้ ♥ เลย', 'Favourite: {0}': 'ถูกใจ: {0}',
+    'Start game': 'เริ่มเกม', 'Copy invite link': 'คัดลอกลิงก์ชวนเพื่อน', 'Players': 'ผู้เล่น', 'host': 'เจ้าของห้อง', 'you': 'คุณ',
+    'Keep this tab open. You are hosting, so the room closes if you leave.': 'อย่าปิดแท็บนี้ คุณเป็นเจ้าของห้อง ถ้าออกไปห้องจะปิดทันที',
+    'About you': 'เรื่องของคุณ', 'About {0}': 'เรื่องของ {0}', 'Someone': 'ใครบางคน', 'Room': 'ห้อง',
+    'Question {0} of {1}': 'ข้อ {0} จาก {1}',
+    '1 more person': 'อีก 1 คน', '{0} more people': 'อีก {0} คน',
+    'This question is already going. You can vote when the answers are in.': 'ข้อนี้เริ่มไปแล้ว รอโหวตได้เมื่อทุกคนส่งคำตอบครบ',
+    'Handed in. Waiting on {0}.': 'ส่งแล้ว รอ{0}', 'Your truth': 'ความจริงของคุณ', 'Your answer': 'คำตอบของคุณ',
+    'Tell the truth. Everyone else is busy making things up about you.': 'ตอบตามความจริง คนอื่นกำลังมั่วเรื่องของคุณกันอยู่',
+    'Make up an answer that sounds like {0}.': 'แต่งคำตอบที่ฟังดูเหมือนเป็น {0}',
+    'The honest answer': 'คำตอบจริง', 'Something {0} might say': 'คำตอบที่ {0} น่าจะตอบ',
+    'Your friends will have to pick it out from the made-up ones. You get {0} points for each one who does.':
+      'ตอบสั้น ๆ เพื่อนต้องหาคำตอบนี้ให้เจอท่ามกลางคำตอบมั่ว คุณจะได้ {0} คะแนนต่อเพื่อนหนึ่งคนที่หาเจอ',
+    'You score when friends pick it.': 'สั้น ๆ และน่าเชื่อ ได้คะแนนเมื่อเพื่อนเลือกคำตอบของคุณ',
+    'Lock in the truth': 'ยืนยันความจริง', 'Hand it in': 'ส่งคำตอบ', 'Carry on without them': 'ไปต่อไม่รอแล้ว',
+    'The truth about you.': 'ความจริงเกี่ยวกับคุณ', 'The truth about {0}.': 'ความจริงเกี่ยวกับ {0}',
+    'Your friends are working out which one is really you. Waiting on {0}.': 'เพื่อน ๆ กำลังเดาว่าข้อไหนคือคุณตัวจริง รอ{0}',
+    'Which one is really {0}?': 'ข้อไหนคือ {0} ตัวจริง', 'Vote is in. Waiting on {0}.': 'โหวตแล้ว รอ{0}',
+    'The truth': 'ความจริง', '{0} guessed it by accident': '{0} เผลอตอบตรงกับความจริง', '{0} made it up': '{0} แต่งเอง',
+    'found by {0}': '{0} หาเจอ', 'fooled {0}': 'หลอก {0} ได้', 'nobody found it': 'ไม่มีใครหาเจอ',
+    'your answer': 'คำตอบของคุณ', 'your pick': 'คุณเลือกข้อนี้', 'Nobody scored. Impressive.': 'ไม่มีใครได้คะแนนเลย สุดยอด',
+    'See final scores': 'ดูคะแนนรวม', 'Show the answer now': 'เฉลยเลย', 'Next question': 'ข้อต่อไป',
+    '{0} wins': '{0} ชนะ', 'Everyone ties': 'เสมอกันทุกคน', '{0} and {1} tie': '{0} และ {1} เสมอกัน',
+    'Knows everyone best': 'รู้จักเพื่อนดีที่สุด', 'Prizes': 'รางวัล',
+    'Certified Best Friend': 'เพื่อนรักตัวจริง', 'who knew the most about everyone': 'รู้เรื่องเพื่อนมากที่สุด',
+    'Human Lie Detector': 'เครื่องจับโกหกเคลื่อนที่', 'found the most honest answers': 'หาคำตอบจริงเจอมากที่สุด',
+    'An Open Book': 'อ่านง่ายเหมือนหนังสือเปิด', 'the most people saw straight through': 'มีคนอ่านขาดมากที่สุด',
+    'Should Be in Films': 'ควรไปเล่นละคร', 'fooled the most people': 'หลอกคนได้มากที่สุด',
+    'The Nation\u2019s Sweetheart': 'ขวัญใจมหาชน', 'collected the most \u2665': 'ได้ \u2665 มากที่สุด',
+    'Confidently Wrong': 'มั่นใจแต่ผิด', 'picked the wrong one the most': 'เลือกผิดมากที่สุด',
+    'A Complete Mystery': 'ปริศนาที่ยังไขไม่ออก', 'nobody could ever pick them out': 'ไม่มีใครทายถูกเลยสักครั้ง',
+    'Cannot Lie To Save Themselves': 'โกหกไม่เป็นเลยสักนิด', 'never once fooled anybody': 'ไม่เคยหลอกใครติดเลย',
+    'Quietly Dangerous': 'เงียบ ๆ แต่อันตราย', 'Was Definitely There': 'มาครบทุกข้อแน่นอน',
+    'Did Their Best': 'พยายามเต็มที่แล้ว', 'One To Watch': 'คนนี้น่าจับตามอง', 'Play again': 'เล่นอีกรอบ', 'Back to lobby': 'กลับห้องรอ',
+    'Waiting for the host to start another game.': 'รอเจ้าของห้องเริ่มเกมใหม่',
+    'Connection lost': 'การเชื่อมต่อหลุด', 'The link to the host dropped. If the host closed the game, the room is gone.': 'เชื่อมต่อกับเจ้าของห้องไม่ได้ ถ้าเจ้าของห้องปิดเกมไปแล้ว ห้องนี้จะหายไป',
+    'Try to reconnect': 'ลองเชื่อมต่อใหม่', 'Leave': 'ออก', 'Creating room…': 'กำลังสร้างห้อง…', 'Joining {0}…': 'กำลังเข้าห้อง {0}…',
+    'Could not reach the connection server. Check your internet and try again.': 'เชื่อมต่อเซิร์ฟเวอร์ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่',
+    'Could not find that room. Check the code and make sure the host still has the game open.': 'ไม่เจอห้องนี้ ตรวจรหัสอีกครั้ง และดูว่าเจ้าของห้องยังเปิดเกมอยู่',
+    'No room with that code. Check it and try again.': 'ไม่มีห้องที่ใช้รหัสนี้ ตรวจแล้วลองใหม่',
+    'Connection problem. Check your internet and try again.': 'การเชื่อมต่อมีปัญหา ตรวจอินเทอร์เน็ตแล้วลองใหม่',
+    'That room is full.': 'ห้องเต็มแล้ว', 'The host removed you from the room.': 'เจ้าของห้องนำคุณออกจากห้องแล้ว',
+    'Remove': 'นำออก', 'Remove {0}': 'นำ {0} ออก', 'Remove?': 'นำออก?',
+    '{0} left before telling the truth. Next question.': '{0} ออกไปก่อนจะตอบความจริง ข้ามไปข้อต่อไป',
+    'Not enough players left. Back to the lobby.': 'ผู้เล่นเหลือไม่พอ กลับไปที่ห้องรอ',
+    'Pick a name first.': 'ใส่ชื่อก่อน', 'The connection library did not load. Refresh the page.': 'โหลดตัวเชื่อมต่อไม่สำเร็จ ลองรีเฟรชหน้านี้',
+    'Room codes are 5 letters.': 'รหัสห้องมี 5 ตัวอักษร', 'Invite link copied.': 'คัดลอกลิงก์แล้ว', 'Copy this link:': 'คัดลอกลิงก์นี้:',
+    'Reconnecting…': 'กำลังเชื่อมต่อใหม่…'
+  };
+
+  /* ---------------- THE QUESTIONS ----------------
+     Both languages are written at the top of this file. Every room plays the full pile;
+     the host's one tick box, "Family-friendly", swaps it for the same list with the
+     questions marked 'nope' left out. */
+  const DATA = { en: { all: ABOUT, clean: ABOUT_CLEAN } };
+  if (typeof TH_ABOUT !== 'undefined' && TH_ABOUT.length) DATA.th = { all: TH_ABOUT, clean: TH_CLEAN };
+  const dataOf = l => DATA[l] || DATA.en;
+  const listOf = (l, clean) => dataOf(l)[clean ? 'clean' : 'all'] || dataOf(l).all;
+
+  const $app = document.getElementById('app'), $toast = document.getElementById('toast');
+  const load = (store, k) => { try { return window[store].getItem(k); } catch (e) { return null; } };
+  const save = (store, k, v) => { try { window[store].setItem(k, v); } catch (e) {} };
+  const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  const makeCode = () => Array.from({ length: 5 }, () => LETTERS[Math.floor(Math.random() * LETTERS.length)]).join('');
+  const cleanCode = s => String(s || '').toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+  const cleanText = s => String(s || '').replace(/\s+/g, ' ').trim().slice(0, MAX_LEN).replace(/[.\s]+$/, '');
+
+  let myPid = load('sessionStorage', 'ki_pid');
+  if (!myPid) { myPid = Math.random().toString(36).slice(2, 12); save('sessionStorage', 'ki_pid', myPid); }
+  let myName = load('localStorage', 'ki_name') || '';
+  let roomCode = cleanCode(new URLSearchParams(location.search).get('room'));
+
+  let peer = null, hostConn = null, isHost = false;
+  let G = null;        // full game state (host only)
+  let view = null;     // what this player is allowed to see
+  let busy = '', homeErr = '', lost = false, joinTimer = null;
+  let draft = '', selKey = '';
+  let uiLang = load('localStorage', 'ki_lang') === 'th' ? 'th' : 'en';     // the language of MY screen. Each player picks their own, at any time.
+  const lang = () => uiLang;
+  const roomLang = () => DATA[uiLang] ? uiLang : 'en';                     // a new room asks its questions in the host's language to begin with
+  const t = (s, ...a) => ((lang() === 'th' && TH_UI[s]) || s).replace(/\{(\d)\}/g, (m, i) => a[i]);
+
+  /* ---------------- HOST ---------------- */
+  const P = pid => G.players.find(p => p.pid === pid);
+  const isLive = pid => { const p = P(pid); return !!(p && p.connected); };
+
+  function createRoom() {
+    isHost = true;
+    const code = makeCode();
+    busy = t('Creating room…'); render();
+    peer = new Peer(PREFIX + code);
+    peer.on('open', () => {
+      busy = ''; roomCode = code;
+      G = {
+        code, phase: 'lobby',
+        skip: load('localStorage', 'ki_skip') === '1',          // may the host carry on without waiting for everyone?
+        fav: load('localStorage', 'ki_fav') !== '0', favs: {},   // favourite votes: a ♥ for the answers you liked, and a prize for the most loved
+        rounds: 8, lang: roomLang(), clean: load('localStorage', 'ki_clean') === '1',
+        round: 0, hostPid: myPid,
+        players: [{ pid: myPid, name: myName, score: 0, gain: 0, conn: null, connected: true }],
+        q: null, writers: [], subs: {}, options: [], votes: {}, deck: [], pool: [], lastSubject: null, kicked: []
+      };
+      setRoomUrl(code);
+      sync();
+    });
+    peer.on('connection', conn => {
+      conn.on('data', msg => {
+        if (!G || !msg || typeof msg !== 'object') return;
+        if (msg.t === 'join') hostJoin(conn, msg);
+        else if (conn.pid) handle(conn.pid, msg);
+      });
+      conn.on('close', () => hostLeave(conn));
+      conn.on('error', () => hostLeave(conn));
+    });
+    peer.on('error', err => {
+      if (err.type === 'unavailable-id') { peer.destroy(); createRoom(); }
+      else if (!G) { peer.destroy(); busy = ''; homeErr = t('Could not reach the connection server. Check your internet and try again.'); render(); }
+    });
+    peer.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
+  }
+
+  function hostJoin(conn, msg) {
+    const pid = String(msg.pid || '').slice(0, 20);
+    const name = String(msg.name || '').trim().slice(0, 16) || 'Player';
+    if (!pid) return;
+    if (G.kicked.includes(pid)) { conn.send({ t: 'kicked' }); return; }               // removed by the host: not let back into this room
+    let p = P(pid);
+    if (p) {                                   // same player coming back
+      if (p.pid === G.hostPid) return;
+      const old = p.conn;
+      p.conn = conn; p.connected = true; p.name = name;
+      if (old && old !== conn) { try { old.close(); } catch (e) {} }
+    } else {
+      if (G.players.length >= MAX_PLAYERS) { conn.send({ t: 'full' }); return; }
+      G.players.push({ pid, name, score: 0, gain: 0, conn, connected: true });
+    }
+    conn.pid = pid;
+    sync();
+  }
+
+  function hostLeave(conn) {
+    if (!G || !conn.pid) return;
+    const p = P(conn.pid);
+    if (!p || p.conn !== conn) return;
+    p.conn = null; p.connected = false;
+    if (G.phase === 'lobby') { G.players = G.players.filter(x => x !== p); sync(); return; }
+    // The question was about them and they never answered it: nothing left to find, so move on.
+    if (G.phase === 'write' && G.q.subject === p.pid && !G.subs[p.pid]) {
+      toastAll('{0} left before telling the truth. Next question.', p.name);
+      G.round--; startRound(); return;
+    }
+    if (G.phase === 'write') maybeVote();
+    else if (G.phase === 'vote') maybeReveal();
+    sync();
+  }
+
+  /* Questions already asked are remembered on the host's device (across games, rooms and days), so the
+     same one does not come round again until every question in the ticked packs has had its turn. */
+  const qid = x => { const s = String(x[0]); let n = 2166136261; for (let i = 0; i < s.length; i++) { n ^= s.charCodeAt(i); n = Math.imul(n, 16777619); } return (n >>> 0).toString(36); };
+  let asked = null;
+  const askedSet = () => { if (!asked) { try { asked = new Set(JSON.parse(load('localStorage', 'ki_asked')) || []); } catch (e) { asked = new Set(); } } return asked; };
+  const keepAsked = () => save('localStorage', 'ki_asked', JSON.stringify([...askedSet()].slice(-6000)));
+
+  function draw() {
+    const seen = askedSet(), list = G.pool;
+    if (!G.deck.length) {
+      let fresh = list.map((x, i) => i).filter(i => !seen.has(qid(list[i])));
+      if (!fresh.length) {                      // every one of these has been asked: forget them and go round again
+        list.forEach(x => seen.delete(qid(x)));
+        fresh = list.map((x, i) => i);
+      }
+      G.deck = shuffle(fresh);
+    }
+    const item = list[G.deck.pop()];
+    seen.add(qid(item)); keepAsked();
+    return item;
+  }
+
+  function startGame() {
+    G.players = G.players.filter(p => p.connected);
+    G.players.forEach(p => { p.score = 0; p.gain = 0; p.likes = 0; p.found = 0; p.missed = 0; p.known = 0; p.fooled = 0; p.wrote = 0; });
+    G.round = 0; G.lastSubject = null;
+    G.pool = listOf(G.lang, G.clean).slice();
+    G.deck = [];
+    startRound();
+  }
+
+  function startRound() {
+    const live = G.players.filter(p => p.connected);
+    if (live.length < MIN_PLAYERS || !G.pool.length) {
+      G.phase = 'lobby'; G.players = live;
+      toastAll('Not enough players left. Back to the lobby.');
+      sync(); return;
+    }
+    G.round++;
+    G.writers = []; G.subs = {}; G.options = []; G.votes = {}; G.favs = {};
+    G.players.forEach(p => { p.gain = 0; });
+
+    // Everyone takes a turn at being the one the question is about.
+    const n = G.players.length, at = G.players.findIndex(p => p.pid === G.lastSubject);
+    let subject = live[0];
+    for (let i = 1; i <= n; i++) { const c = G.players[(at + i + n) % n]; if (c.connected) { subject = c; break; } }
+    G.lastSubject = subject.pid; subject.asked = (subject.asked || 0) + 1;
+    const a = draw();
+    G.q = { you: a[0], them: a[1], truths: [], subject: subject.pid };
+    G.writers = live.map(p => p.pid);
+    G.phase = 'write';
+    sync();
+  }
+
+  const isTruth = text => G.q.truths.some(x => tidy(x) === tidy(text));
+
+  function maybeVote() {
+    if (G.phase !== 'write') return;
+    if (!G.writers.filter(isLive).every(pid => G.subs[pid])) return;
+    G.q.truths = [G.subs[G.q.subject]];
+    // The truth, plus everything that was made up. Identical answers become one card with several authors.
+    const opts = [{ text: G.q.truths[0], truth: true, authors: [] }];
+    G.writers.forEach(pid => {
+      const text = G.subs[pid];
+      if (!text || pid === G.q.subject) return;
+      const w = P(pid); if (w) w.wrote = (w.wrote || 0) + 1;
+      if (isTruth(text)) { opts[0].authors.push(pid); return; }          // they guessed the real answer word for word
+      const same = opts.find(o => !o.truth && tidy(o.text) === tidy(text));
+      if (same) same.authors.push(pid); else opts.push({ text, truth: false, authors: [pid] });
+    });
+    G.options = shuffle(opts);
+    G.phase = 'vote';
+    maybeReveal();
+  }
+
+  // Favourite votes. You may give hearts once your own answer is in (the person the question is about
+  // has no vote, so they may start straight away), and you can keep changing them until the next question.
+  const canFav = pid => !!G.fav && !!P(pid) &&
+    (G.phase === 'reveal' || (G.phase === 'vote' && (G.votes[pid] !== undefined || pid === G.q.subject)));
+  // Who a heart counts for: whoever wrote that answer. A heart on the real one goes to the person it is about.
+  const credit = (o, n) => {
+    const to = o.truth ? (G.q.subject ? [G.q.subject] : []) : o.authors;
+    to.forEach(a => { const w = P(a); if (w) w.likes = Math.max(0, (w.likes || 0) + n); });
+  };
+
+  const voters = () => G.players.filter(p => p.connected && p.pid !== G.q.subject);
+
+  function maybeReveal() {
+    if (G.phase !== 'vote') return;
+    const v = voters();
+    if (v.length && !v.every(p => G.votes[p.pid] !== undefined)) return;
+    reveal();
+  }
+
+  function reveal() {
+    const add = (pid, n) => { const p = P(pid); if (p) { p.score += n; p.gain += n; } };
+    const bump = (pid, k) => { const p = P(pid); if (p) p[k] = (p[k] || 0) + 1; };
+    Object.keys(G.votes).forEach(pid => {
+      const o = G.options[G.votes[pid]];
+      if (o.truth) {                                        // the truth-teller is rewarded for being known
+        add(pid, FIND); bump(pid, 'found');
+        if (G.q.subject) { add(G.q.subject, KNOWN); bump(G.q.subject, 'known'); }
+      } else {
+        bump(pid, 'missed');
+        o.authors.forEach(a => { add(a, FOOL); bump(a, 'fooled'); });
+      }
+    });
+    G.phase = 'reveal';
+  }
+
+  // Every player action lands here (the host's own actions too).
+  function handle(pid, msg) {
+    const p = P(pid);
+    if (!p) return;
+    const amHost = pid === G.hostPid;
+    switch (msg.t) {
+      case 'rounds':
+        if (amHost && G.phase === 'lobby') { G.rounds = Math.min(30, Math.max(3, parseInt(msg.rounds, 10) || 8)); sync(); }
+        break;
+      case 'clean':                             // host: leave the spicy questions out
+        if (!amHost || G.phase !== 'lobby') return;
+        G.clean = !!msg.on; G.deck = [];
+        sync();
+        break;
+      case 'lang':                              // the language of the QUESTIONS, which everyone shares. Screens are each player's own.
+        if (!amHost || G.phase !== 'lobby' || !DATA[msg.lang] || msg.lang === G.lang) return;
+        G.lang = msg.lang; G.deck = [];
+        sync();
+        break;
+      case 'kick': {                            // host: remove a player from the room, in the lobby or mid-game
+        const out = P(String(msg.pid));
+        if (!amHost || !out || out.pid === G.hostPid) return;
+        G.kicked.push(out.pid);
+        const c = out.conn;
+        if (c) { try { c.send({ t: 'kicked' }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 300); }
+        if (G.phase === 'lobby') { out.conn = null; G.players = G.players.filter(x => x !== out); }
+        else if (c) hostLeave(c);               // mid-game: exactly as if they had dropped out, so the round stops waiting for them
+        else out.connected = false;
+        sync();
+        break;
+      }
+      case 'swap': {                            // host: "we have had this one". Deal a different question for the same friend.
+        if (!amHost || !G.q || G.phase !== 'write') return;
+        const a = draw();
+        G.q = { you: a[0], them: a[1], truths: [], subject: G.q.subject };
+        G.subs = {}; G.votes = {}; G.favs = {}; G.options = [];       // anything already handed in was for the old question
+        toastAll('The host swapped the question.');
+        sync();
+        break;
+      }
+      case 'allowfav':
+        if (amHost && G.phase === 'lobby') { G.fav = !!msg.on; sync(); }
+        break;
+      case 'fav': {                             // a ♥ for an answer you liked. Up to FAVS per player per question; tap again to take one back.
+        if (!canFav(pid)) return;
+        const i = msg.i, o = Number.isInteger(i) && G.options[i], mine = G.favs[pid] || (G.favs[pid] = []);
+        if (!o || o.authors.includes(pid) || (o.truth && pid === G.q.subject)) return;       // not your own answer
+        const at = mine.indexOf(i);
+        if (at >= 0) { mine.splice(at, 1); credit(o, -1); }
+        else if (mine.length < FAVS) { mine.push(i); credit(o, 1); }
+        else return;
+        sync();
+        break;
+      }
+      case 'allowskip':
+        if (amHost && G.phase === 'lobby') { G.skip = !!msg.on; sync(); }
+        break;
+      case 'start':
+        if (amHost && (G.phase === 'lobby' || G.phase === 'gameover') &&
+            G.players.filter(x => x.connected).length >= MIN_PLAYERS) startGame();
+        break;
+      case 'write': {
+        if (G.phase !== 'write' || !G.writers.includes(pid) || G.subs[pid]) return;
+        const text = cleanText(msg.text);
+        if (!text) return;
+        G.subs[pid] = text;
+        maybeVote();
+        sync();
+        break;
+      }
+      case 'vote': {
+        const o = G.phase === 'vote' && G.options[msg.i];
+        if (!o || pid === G.q.subject || o.authors.includes(pid) && !o.truth || G.votes[pid] !== undefined) return;
+        G.votes[pid] = msg.i;
+        maybeReveal();
+        sync();
+        break;
+      }
+      case 'skip':                              // don't wait for stragglers. Only if the room allows it.
+        if (!amHost || !G.skip) return;
+        if (G.phase === 'write' && G.subs[G.q.subject]) {       // the honest answer still has to be in
+          G.writers = G.writers.filter(w => G.subs[w]); maybeVote(); sync();
+        } else if (G.phase === 'vote') { reveal(); sync(); }
+        break;
+      case 'next':
+        if (G.phase !== 'reveal' || !(amHost || pid === G.q.subject)) return;
+        if (G.round >= G.rounds) { G.phase = 'gameover'; sync(); }
+        else startRound();
+        break;
+      case 'lobby':
+        if (amHost && G.phase === 'gameover') {
+          G.players = G.players.filter(x => x.connected);
+          G.players.forEach(x => { x.score = 0; });
+          G.phase = 'lobby'; sync();
+        }
+        break;
+    }
+  }
+
+  function viewFor(pid) {
+    const ph = G.phase, q = G.q;
+    const v = {
+      code: G.code, phase: ph, lang: G.lang, skip: !!G.skip, fav: !!G.fav,
+      rounds: G.rounds, clean: !!G.clean, pile: listOf(G.lang, G.clean).length, round: G.round, you: pid, hostPid: G.hostPid,
+      players: G.players.map(p => ({
+        pid: p.pid, name: p.name, score: p.score, likes: p.likes || 0, connected: p.connected,
+        found: p.found || 0, missed: p.missed || 0, known: p.known || 0, fooled: p.fooled || 0, wrote: p.wrote || 0,
+        asked: p.asked || 0,
+        gain: ph === 'reveal' ? p.gain : 0,
+        done: ph === 'write' ? (!!G.subs[p.pid] || !G.writers.includes(p.pid)) : ph === 'vote' ? (G.votes[p.pid] !== undefined || p.pid === q.subject) : false
+      }))
+    };
+    if (ph === 'lobby' || ph === 'gameover' || !q) return v;
+    const subject = q.subject ? P(q.subject) : null;
+    v.q = {
+      subjectPid: q.subject,
+      text: pid === q.subject ? q.you : q.them.replace('{name}', subject ? subject.name : 'them')
+    };
+    if (ph === 'write') {
+      v.write = {
+        role: !G.writers.includes(pid) ? 'watch' : pid === q.subject ? 'truth' : 'lie',
+        mine: G.subs[pid] || null,
+        waiting: G.writers.filter(w => isLive(w) && !G.subs[w]).length
+      };
+    } else {
+      const open = ph === 'reveal';
+      v.vote = {
+        myVote: G.votes[pid] === undefined ? null : G.votes[pid],
+        canFav: canFav(pid), myFavs: (G.favs && G.favs[pid]) || [],
+        waiting: voters().filter(p => G.votes[p.pid] === undefined).length,
+        last: G.round >= G.rounds,
+        options: G.options.map((o, i) => ({
+          text: o.text, own: !o.truth && o.authors.includes(pid),
+          mine: o.authors.includes(pid) || (o.truth && pid === q.subject),      // my own answer: no ♥ for it
+          truth: open ? o.truth : false, authors: open ? o.authors : [],
+          pickers: open ? Object.keys(G.votes).filter(k => G.votes[k] === i) : [],
+          likes: open && G.favs ? Object.keys(G.favs).filter(k => G.favs[k].includes(i)).length : 0      // counts stay hidden until the answer is shown
+        }))
+      };
+    }
+    return v;
+  }
+
+  function sync() {
+    G.players.forEach(p => { if (p.conn && p.conn.open) { try { p.conn.send({ t: 'state', v: viewFor(p.pid) }); } catch (e) {} } });
+    view = viewFor(myPid);
+    render();
+  }
+
+  function toastAll(k, ...a) {                  // sent as a key, so each player reads it in their own language
+    G.players.forEach(p => { if (p.conn && p.conn.open) { try { p.conn.send({ t: 'toast', k, a }); } catch (e) {} } });
+    toast(t(k, ...a));
+  }
+
+  /* ---------------- GUEST ---------------- */
+  function joinRoom(code) {
+    isHost = false; roomCode = code;
+    busy = t('Joining {0}…', code); render();
+    peer = new Peer();
+    joinTimer = setTimeout(() => joinFail(t('Could not find that room. Check the code and make sure the host still has the game open.')), 15000);
+    peer.on('open', () => connectHost());
+    peer.on('error', err => {
+      if (err.type === 'peer-unavailable') { if (view) { lost = true; render(true); } else joinFail(t('No room with that code. Check it and try again.')); }
+      else if (!view) joinFail(t('Connection problem. Check your internet and try again.'));
+    });
+    peer.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
+  }
+
+  function connectHost() {
+    const conn = peer.connect(PREFIX + roomCode, { reliable: true });
+    hostConn = conn;
+    conn.on('open', () => conn.send({ t: 'join', pid: myPid, name: myName }));
+    conn.on('data', msg => {
+      if (!msg || conn !== hostConn) return;
+      if (msg.t === 'state') {
+        clearTimeout(joinTimer); busy = ''; const was = lost; lost = false;
+        if (!view) setRoomUrl(roomCode);
+        view = msg.v; render(was);
+      } else if (msg.t === 'full') joinFail(t('That room is full.'));
+      else if (msg.t === 'kicked') { hostConn = null; joinFail(t('The host removed you from the room.')); }
+      else if (msg.t === 'toast') toast(msg.k ? t(msg.k, ...(msg.a || [])) : msg.text);
+    });
+    conn.on('close', () => { if (conn === hostConn && view) { lost = true; render(true); } });
+  }
+
+  function joinFail(text) {
+    clearTimeout(joinTimer);
+    if (peer) { try { peer.destroy(); } catch (e) {} }
+    peer = null; hostConn = null; view = null; busy = ''; homeErr = text;
+    render();
+  }
+
+  function act(msg) {
+    if (isHost) handle(myPid, msg);
+    else if (hostConn && hostConn.open) hostConn.send(msg);
+  }
+
+  /* ---------------- RENDERING ---------------- */
+  function setRoomUrl(code) { try { history.replaceState(null, '', location.pathname + '?room=' + code); } catch (e) {} }
+  const shareUrl = () => location.origin + location.pathname + '?room=' + view.code;
+
+  let toastTimer = null;
+  function toast(text) {
+    $toast.textContent = text; $toast.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => $toast.classList.remove('show'), 3500);
+  }
+
+  const people = n => n === 1 ? t('1 more person') : t('{0} more people', n);
+
+  function render(force) {
+    document.documentElement.lang = lang();
+    document.title = t('Knew It!');
+    if (!view) { $app.innerHTML = homeHTML(); return; }
+    const key = view.round + ':' + view.phase + ':' + (view.q ? view.q.text : '');   // a replaced question counts as new
+    const same = key === selKey;
+    if (!same) { selKey = key; draft = ''; }
+    // Someone else handing in must not wipe what a player is typing:
+    // while I am still writing, only the score strip is refreshed.
+    if (same && !force && view.write && view.write.mine === null && document.getElementById('answer')) {
+      redrawScores();
+      return;
+    }
+    let html = view.phase === 'lobby' ? lobbyHTML() : view.phase === 'gameover' ? overHTML() : gameHTML();
+    if (lost) {
+      html += '<div class="overlay"><div class="dialog"><h2>' + t('Connection lost') + '</h2><p>' + t('The link to the host dropped. If the host closed the game, the room is gone.') + '</p>' +
+        '<div class="row"><button class="btn primary" data-act="reconnect">' + t('Try to reconnect') + '</button><button class="btn" data-act="leave">' + t('Leave') + '</button></div></div></div>';
+    }
+    $app.innerHTML = html;
+    const box = document.getElementById('answer');
+    if (box && !same) box.focus();
+  }
+
+  // The EN / ไทย switch. act 'lang' is my own screen (anyone, any time); act 'qlang' is the room's questions (host, in the lobby).
+  function langHTML(act, cur, off) {
+    return '<div class="lang" role="group">' + [['en', act === 'lang' ? 'EN' : 'English'], ['th', 'ไทย']].map(x =>
+      '<button data-act="' + act + '" data-l="' + x[0] + '"' + (cur === x[0] ? ' class="on" aria-pressed="true"' : ' aria-pressed="false"') + (off ? ' disabled' : '') + '>' + x[1] + '</button>').join('') + '</div>';
+  }
+  const myLangHTML = off => langHTML('lang', lang(), off);
+
+  function homeHTML() {
+    const dis = busy ? ' disabled' : '', th = lang() === 'th';
+    return '<main class="home">' + myLangHTML(!!busy) +
+      (th ? '<h1 class="logo th">ว่า<i>แล้ว</i><span class="dot">!</span></h1>'
+          : '<h1 class="logo">Knew<i>It</i><span class="dot">!</span></h1>') +
+      '<p class="tag">' + t('One of you tells the truth. The rest make it up.') + '</p>' +
+      '<label class="field"><span>' + t('Your name') + '</span><input id="name" maxlength="16" autocomplete="off" placeholder="' + t('e.g. Sam') + '" value="' + esc(myName) + '"' + dis + '></label>' +
+      '<button class="btn primary big" data-act="create"' + dis + '>' + t('Create a room') + '</button>' +
+      '<div class="or"><span>' + t('or join with a code') + '</span></div>' +
+      '<div class="joinrow"><input id="code" maxlength="5" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="' + t('Room code') + '" value="' + esc(roomCode) + '"' + dis + '>' +
+      '<button class="btn big" data-act="join"' + dis + '>' + t('Join') + '</button></div>' +
+      (busy ? '<p class="note">' + esc(busy) + '</p>' : '') + (homeErr ? '<p class="err">' + esc(homeErr) + '</p>' : '') +
+      howHTML() +
+      '</main>';
+  }
+
+  /* The first page's how-to-play: three steps, each shown with the real thing underneath.
+     Everything in it is made of the game's own cards, so it follows the colours and the language. */
+  function howHTML() {
+    const J = t('Jasmine'), E = t('Emily'), M = t('Moji');
+    const card = (text, note, cls) => '<div class="opt' + (cls || '') + '">' + esc(text) + (note ? '<small>' + note + '</small>' : '') + '</div>';
+    const made = who => '<b>' + t('{0} made it up', who) + '</b>';
+    const step = (k, say, pic) => '<li><span class="n">' + k + '</span><p>' + say + '</p><div class="demo">' + pic + '</div></li>';
+    const question = '<div class="q"><p>' + t('About {0}', J) + '</p><h2>' + esc(t('What is the most chaotic thing in {0}\u2019s bag right now?', J)) + '</h2></div>';
+    const A = t('half a croissant'), B = t('a single sock'), C = t('six lip balms');
+    return '<h2 class="howh">' + t('How to play') + '</h2><ol class="steps">' +
+      step(1, t('A nosy question comes up about <b>{0}</b>. She gets it asked of her and answers honestly. {1} and {2} get it asked about her, and make something up.', J, E, M), question) +
+      step(2, t('The answers appear together. Everyone but {0} picks the one they think is really her.', J),
+        '<div class="opts">' + card(A) + card(B) + card(C) + '</div>') +
+      step(3, t('<b>{0}</b> for finding the truth, <b>{1}</b> for each friend who falls for yours, and <b>{2}</b> to {3} for every person who knew her.', FIND, FOOL, KNOWN, J),
+        '<div class="opts">' +
+          card(A, '<b>' + t('The truth') + '</b> · ' + t('found by {0}', E), ' truth') +
+          card(B, made(E) + ' · ' + t('fooled {0}', M)) +
+          card(C, made(M)) + '</div>' +
+        '<ul class="gains"><li>' + J + ' <b>+' + KNOWN + '</b></li><li>' + E + ' <b>+' + (FIND + FOOL) + '</b></li></ul>') +
+      '</ol>' +
+      '<p class="fine">' + t('Everyone takes a turn at being the one the question is about.') + ' ' +
+        t('{0} to {1} players, each on their own phone or laptop.', MIN_PLAYERS, MAX_PLAYERS) + '</p>';
+  }
+
+  function lobbyHTML() {
+    const v = view, amHost = v.you === v.hostPid, n = v.players.length;
+    const rounds = [5, 8, 10, 15, 20].map(g => '<option value="' + g + '"' + (g === v.rounds ? ' selected' : '') + '>' + g + '</option>').join('');
+    const block = n < MIN_PLAYERS ? (MIN_PLAYERS - n > 1 ? t('{0} more players needed', MIN_PLAYERS - n) : t('Need 1 more player')) : '';
+    const settings =
+      (DATA.th ? '<div class="field inline"><span>' + t('Questions in') + '</span>' + langHTML('qlang', v.lang) + '</div>' : '') +
+      '<label class="field inline"><span>' + t('How many') + '</span><select id="rounds">' + rounds + '</select></label>' +
+      '<div class="field"><div class="packs"><label class="tick"><input type="checkbox" id="clean"' + (v.clean ? ' checked' : '') + '>' + t('Family-friendly') +
+        '<em>' + t('{0} questions', v.pile) + '</em></label></div></div>' +
+      '<div class="field"><div class="packs"><label class="tick"><input type="checkbox" id="fav"' + (v.fav ? ' checked' : '') + '>' + t('Favourite votes') +
+        '<em>' + t('tap ♥ on the answers you like, with a prize for the most loved') + '</em></label></div></div>' +
+      '<div class="field"><div class="packs"><label class="tick"><input type="checkbox" id="skip"' + (v.skip ? ' checked' : '') + '>' + t('Allow skipping') +
+        '<em>' + t('host can carry on without waiting') + '</em></label></div></div>' +
+      '<button class="btn primary big" data-act="start"' + (block ? ' disabled' : '') + '>' + (block || t('Start game')) + '</button>';
+    return '<main class="lobby">' + myLangHTML() +
+      '<p class="eyebrow">' + t('Room code') + '</p><div class="code">' + esc(v.code) + '</div>' +
+      '<button class="btn small" data-act="copy">' + t('Copy invite link') + '</button>' +
+      '<h2>' + t('Players') + ' <span class="dim">' + n + '/' + MAX_PLAYERS + '</span></h2>' +
+      '<ul class="plist">' + v.players.map(p => '<li>' + esc(p.name) + (p.pid === v.hostPid ? ' <em>' + t('host') + '</em>' : '') + (p.pid === v.you ? ' <em>' + t('you') + '</em>' : '') +
+        (amHost && p.pid !== v.hostPid ? '<button class="kick" data-act="kick" data-pid="' + esc(p.pid) + '" aria-label="' + t('Remove {0}', esc(p.name)) + '">' + t('Remove') + '</button>' : '') + '</li>').join('') + '</ul>' +
+      (amHost
+        ? settings + '<p class="fine">' + t('Keep this tab open. You are hosting, so the room closes if you leave.') + '</p>'
+        : '<p class="note">' + t(v.clean ? 'Waiting for the host to start. {0} questions, family-friendly.' : 'Waiting for the host to start. {0} questions.', v.rounds) + '</p>') +
+      '</main>';
+  }
+
+  // Host only: swap a question the group has had before for a different one.
+  const swapHTML = () => '<p class="swapline"><button class="swap" data-act="swap">↻ ' + t('Swap question') + '</button></p>';
+  let armed = null, armTimer = null;       // host: the player whose × has been tapped once
+  const redrawScores = () => { const el = $app.querySelector('.scores'); if (el) el.outerHTML = scoresHTML(); };
+  function scoresHTML() {
+    const v = view, subject = v.q ? v.q.subjectPid : null, amHost = v.you === v.hostPid;
+    // The host gets a small × after every other player's name. The first tap turns it into "Remove?", the second removes them.
+    const x = p => !amHost || p.pid === v.hostPid ? '' : '<button class="xkick' + (armed === p.pid ? ' arm' : '') + '" data-act="xkick" data-pid="' + esc(p.pid) + '" aria-label="' + t('Remove {0}', esc(p.name)) + '">' + (armed === p.pid ? t('Remove?') : '×') + '</button>';
+    return '<ul class="scores">' + v.players.map(p =>
+      '<li class="' + (p.pid === subject ? 'star ' : '') + (p.connected ? '' : 'off ') + (p.pid === v.you ? 'me' : '') + '">' +
+      '<span class="nm">' + esc(p.name) + '</span>' + x(p) + (v.phase !== 'reveal' && p.done ? '<span class="mk">✓</span>' : '') +
+      '<b>' + p.score + '</b></li>').join('') + '</ul>';
+  }
+
+  // The question card. Once the answer is out it is shown underneath.
+  function questionHTML(truth) {
+    const q = view.q;
+    const label = q.subjectPid === view.you ? t('About you') : t('About {0}', esc(nameOf(q.subjectPid)));
+    return '<div class="q"><p>' + label + '</p><h2>' + esc(q.text) + (truth ? ' <mark>' + esc(truth) + '</mark>' : '') + '</h2></div>';
+  }
+  const nameOf = pid => { const p = view.players.find(x => x.pid === pid); return p ? p.name : t('Someone'); };
+  const barHTML = right => '<header class="bar"><span>' + t('Room') + ' <b>' + esc(view.code) + '</b></span><span>' + right + '</span>' + myLangHTML() + '</header>';
+
+  function gameHTML() {
+    const v = view, amHost = v.you === v.hostPid, q = v.q;
+    const iAmSubject = q.subjectPid === v.you, subject = q.subjectPid ? esc(nameOf(q.subjectPid)) : '';
+    let body = '', action = '';
+
+    if (v.phase === 'write') {
+      const w = v.write;
+      body = questionHTML();
+      if (w.role === 'watch') body += '<p class="status">' + t('This question is already going. You can vote when the answers are in.') + '</p>';
+      else if (w.mine !== null) {
+        body += '<p class="status">' + t('Handed in. Waiting on {0}.', people(w.waiting)) + '</p>' +
+          '<p class="mine">' + (w.role === 'truth' ? t('Your truth') : t('Your answer')) + ': <b>' + esc(w.mine) + '</b></p>';
+      } else {
+        body += '<p class="status">' + (w.role === 'truth' ? t('Tell the truth. Everyone else is busy making things up about you.') : t('Make up an answer that sounds like {0}.', subject)) + '</p>' +
+          '<input id="answer" maxlength="' + MAX_LEN + '" autocomplete="off" placeholder="' + (w.role === 'truth' ? t('The honest answer') : t('Something {0} might say', subject)) + '" value="' + esc(draft) + '">' +
+          '<p class="tip">' + (w.role === 'truth' ? t('Your friends will have to pick it out from the made-up ones. You get {0} points for each one who does.', KNOWN) : t('You score when friends pick it.')) + '</p>';
+        action = '<button class="btn primary big" data-act="write"' + (draft.trim() ? '' : ' disabled') + '>' + (w.role === 'truth' ? t('Lock in the truth') : t('Hand it in')) + '</button>';
+      }
+      if (amHost && v.skip && w.mine !== null && w.waiting > 0) action = '<button class="btn" data-act="skip">' + t('Carry on without them') + '</button>';
+      if (amHost) body += swapHTML();
+    } else {
+      const m = v.vote, done = v.phase === 'reveal';
+      const favTip = () => { const left = FAVS - m.myFavs.length; return left === FAVS ? t('Tap ♥ on up to {0} answers you like.', FAVS) : left ? t('You have {0} ♥ left.', left) : t('Both ♥ given. Tap one to take it back.'); };
+      const truth = done ? (m.options.find(o => o.truth) || {}).text : null;
+      const canPick = !done && !iAmSubject && m.myVote === null;
+      const names = list => list.map(p => esc(nameOf(p))).join(', ');
+      body = questionHTML(truth) +
+        '<p class="status">' + (done
+            ? (iAmSubject ? t('The truth about you.') : t('The truth about {0}.', subject))
+          : iAmSubject ? t('Your friends are working out which one is really you. Waiting on {0}.', people(m.waiting))
+          : canPick ? t('Which one is really {0}?', subject)
+          : t('Vote is in. Waiting on {0}.', people(m.waiting))) + '</p>' +
+        '<div class="opts">' + m.options.map((o, i) => {
+          // Favourite votes: a ♥ on every answer but my own. Two to give; when both are used the rest go quiet.
+          const heartHTML = (o, i) => { if (!v.fav || !m.canFav) return ''; const on = m.myFavs.includes(i), mine = o.mine;
+            return '<button class="fav' + (on ? ' on' : '') + '" data-act="fav" data-i="' + i + '"' + (mine || (!on && m.myFavs.length >= FAVS) ? ' disabled' : '') + ' aria-label="' + t('Favourite: {0}', esc(o.text)) + '">♥' + (done && o.likes ? ' ' + o.likes : '') + '</button>'; };
+          if (done) {
+            const who = o.truth ? '<b>' + t('The truth') + '</b>' + (o.authors.length ? ' · ' + t('{0} guessed it by accident', names(o.authors)) : '')
+              : '<b>' + t('{0} made it up', names(o.authors)) + '</b>';
+            const picked = o.pickers.length ? t(o.truth ? 'found by {0}' : 'fooled {0}', names(o.pickers))
+              : o.truth ? t('nobody found it') : '';
+            const note = [who, picked].filter(Boolean).join(' · ');
+            const heart = heartHTML(o, i);
+            return '<div class="opt' + (o.truth ? ' truth' : '') + '">' + (heart ? '<span>' : '') + esc(o.text) + (note ? '<small>' + note + '</small>' : '') + (heart ? '</span>' + heart : '') + '</div>';
+          }
+          // My answer is in (or the question is about me): the choices stay on screen with a ♥ on each, to tap while waiting.
+          if (m.canFav) return '<div class="opt' + (m.myVote === i ? ' sel' : '') + '"><span>' + esc(o.text) + (o.own ? '<small>' + t('your answer') + '</small>' : m.myVote === i ? '<small>' + t('your pick') + '</small>' : '') + '</span>' + heartHTML(o, i) + '</div>';
+          return '<button class="opt' + (m.myVote === i ? ' sel' : '') + '" data-act="vote" data-i="' + i + '"' + (canPick && !o.own ? '' : ' disabled') + '>' +
+            esc(o.text) + (o.own ? '<small>' + t('your answer') + '</small>' : '') + '</button>';
+        }).join('') + '</div>';
+      if (done) {
+        const got = v.players.filter(p => p.gain).sort((a, b) => b.gain - a.gain);
+        body += '<ul class="gains">' + (got.length ? got.map(p => '<li>' + esc(p.name) + ' <b>+' + p.gain + '</b></li>').join('') : '<li>' + t('Nobody scored. Impressive.') + '</li>') + '</ul>';
+        if (v.fav && m.canFav) body += '<p class="tip">' + favTip() + '</p>';
+        if (amHost || iAmSubject) action = '<button class="btn primary big" data-act="next">' + (m.last ? t('See final scores') : t('Next question')) + '</button>';
+      } else {
+        if (v.fav && m.canFav) body += '<p class="tip">' + favTip() + '</p>';
+        if (amHost && v.skip && (m.myVote !== null || iAmSubject) && m.waiting > 0) action = '<button class="btn" data-act="skip">' + t('Show the answer now') + '</button>';
+      }
+    }
+
+    return barHTML(t('Question {0} of {1}', v.round, v.rounds)) +
+      scoresHTML() + '<main class="stage">' + body + '<div class="action">' + action + '</div></main>';
+  }
+
+  function overHTML() {
+    const v = view, amHost = v.you === v.hostPid;
+    const ranked = v.players.slice().sort((a, b) => b.score - a.score);
+    // Everyone level at the top shares the win, and equal scores share a place.
+    const winners = ranked.filter(p => p.score === ranked[0].score).map(p => esc(p.name));
+    const headline = winners.length === 1 ? t('{0} wins', winners[0])
+      : (winners.length === ranked.length && ranked.length > 2) ? t('Everyone ties')
+      : t('{0} and {1} tie', winners.slice(0, -1).join(', '), winners[winners.length - 1]);
+    const place = p => ranked.findIndex(x => x.score === p.score) + 1;
+    const crowd = prizesHTML(v);
+    return '<main class="lobby">' + myLangHTML() + '<p class="eyebrow">' + t('Knows everyone best') + '</p><div class="code small">' + headline + '</div>' +
+      '<ul class="plist rank">' + ranked.map(p =>
+        '<li class="' + (place(p) === 1 ? 'top' : '') + '"><span>' + place(p) + '. ' + esc(p.name) + '</span><b>' + p.score + (v.fav ? ' · ♥ ' + (p.likes || 0) : '') + '</b></li>').join('') + '</ul>' + crowd +
+      (amHost
+        ? '<button class="btn primary big" data-act="start"' + (v.players.filter(p => p.connected).length < MIN_PLAYERS ? ' disabled' : '') + '>' + t('Play again') + '</button>' +
+          '<button class="btn" data-act="lobby">' + t('Back to lobby') + '</button>'
+        : '<p class="note">' + t('Waiting for the host to start another game.') + '</p>') + '</main>';
+  }
+
+  /* The prizes. Everybody leaves with one: the list below is worked through in order, each
+     going to whoever is best at it and has nothing yet, and anybody still empty-handed at the
+     end picks up one of the consolation ones. Add a line to PRIZES to invent your own. */
+  const PRIZES = [
+    ['Certified Best Friend', 'who knew the most about everyone', p => p.score],
+    ['Human Lie Detector', 'found the most honest answers', p => p.found],
+    ['An Open Book', 'the most people saw straight through', p => p.known],
+    ['Should Be in Films', 'fooled the most people', p => p.fooled],
+    ['The Nation\u2019s Sweetheart', 'collected the most \u2665', p => p.likes, 'hearts'],
+    ['Confidently Wrong', 'picked the wrong one the most', p => p.missed],
+    ['A Complete Mystery', 'nobody could ever pick them out', p => p.asked && !p.known ? 1 : 0],
+    ['Cannot Lie To Save Themselves', 'never once fooled anybody', p => p.wrote && !p.fooled ? 1 : 0]
+  ];
+  const SPARE = ['Quietly Dangerous', 'Was Definitely There', 'Did Their Best', 'One To Watch'];
+  function prizesHTML(v) {
+    const left = v.players.slice(), won = [];
+    PRIZES.forEach(([title, why, stat, needs]) => {
+      if (!left.length) return;
+      if (needs === 'hearts' && !v.fav) return;                    // no hearts in this game, no sweetheart
+      const best = Math.max(0, ...left.map(stat));
+      if (best < 1) return;
+      const take = left.filter(p => stat(p) === best);
+      won.push({ title, why, who: take.map(p => p.name) });
+      take.forEach(p => left.splice(left.indexOf(p), 1));
+    });
+    left.forEach((p, i) => won.push({ title: SPARE[i % SPARE.length], why: '', who: [p.name] }));
+    return '<h2 class="gh">' + t('Prizes') + '</h2><ul class="awards">' + won.map(a =>
+      '<li><b>' + t(a.title) + '</b><span>' + a.who.map(esc).join(', ') + '</span>' +
+      (a.why ? '<em>' + t(a.why) + '</em>' : '') + '</li>').join('') + '</ul>';
+  }
+
+  /* ---------------- EVENTS ---------------- */
+  function readName() {
+    myName = myName.trim().slice(0, 16);
+    if (!myName) { homeErr = t('Pick a name first.'); render(); return false; }
+    save('localStorage', 'ki_name', myName); homeErr = '';
+    return true;
+  }
+
+  $app.addEventListener('input', e => {
+    if (e.target.id === 'name') myName = e.target.value;
+    if (e.target.id === 'code') { roomCode = cleanCode(e.target.value); e.target.value = roomCode; }
+    if (e.target.id === 'answer') {
+      draft = e.target.value;
+      const b = $app.querySelector('[data-act=write]'); if (b) b.disabled = !draft.trim();
+    }
+  });
+  $app.addEventListener('change', e => {
+    if (e.target.id === 'rounds') act({ t: 'rounds', rounds: e.target.value });
+    if (e.target.id === 'fav') { save('localStorage', 'ki_fav', e.target.checked ? '1' : '0'); act({ t: 'allowfav', on: e.target.checked }); }
+    if (e.target.id === 'skip') { save('localStorage', 'ki_skip', e.target.checked ? '1' : '0'); act({ t: 'allowskip', on: e.target.checked }); }
+    if (e.target.id === 'clean') { save('localStorage', 'ki_clean', e.target.checked ? '1' : '0'); act({ t: 'clean', on: e.target.checked }); }
+  });
+  $app.addEventListener('keydown', e => {
+    if (e.key !== 'Enter' || e.isComposing) return;
+    if (e.target.id === 'code') go('join');
+    if (e.target.id === 'answer') go('write');
+  });
+  $app.addEventListener('click', e => {
+    const el = e.target.closest('[data-act]');
+    if (el && !el.disabled) go(el.dataset.act, el);
+  });
+
+  function go(a, el) {
+    switch (a) {
+      case 'create':
+        if (typeof Peer === 'undefined') { homeErr = t('The connection library did not load. Refresh the page.'); render(); return; }
+        if (readName()) createRoom();
+        break;
+      case 'join':
+        if (typeof Peer === 'undefined') { homeErr = t('The connection library did not load. Refresh the page.'); render(); return; }
+        if (!readName()) return;
+        if (roomCode.length !== 5) { homeErr = t('Room codes are 5 letters.'); render(); return; }
+        joinRoom(roomCode);
+        break;
+      case 'copy': {
+        const url = shareUrl();
+        if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(url).then(() => toast(t('Invite link copied.')), () => prompt(t('Copy this link:'), url));
+        else prompt(t('Copy this link:'), url);
+        break;
+      }
+      case 'lang':                              // my own screen: any player, at any moment, without touching anyone else's
+        if (el.dataset.l === uiLang) break;
+        uiLang = el.dataset.l === 'th' ? 'th' : 'en'; save('localStorage', 'ki_lang', uiLang);
+        if (!view) homeErr = '';
+        render(true);
+        break;
+      case 'qlang': act({ t: 'lang', lang: el.dataset.l }); break;      // host: which language the questions are in
+      case 'kick': act({ t: 'kick', pid: el.dataset.pid }); break;
+      case 'swap': act({ t: 'swap' }); break;
+      case 'xkick':                             // the × in the score strip: tap once to arm, again within a few seconds to remove
+        clearTimeout(armTimer);
+        if (armed === el.dataset.pid) { armed = null; act({ t: 'kick', pid: el.dataset.pid }); }
+        else { armed = el.dataset.pid; armTimer = setTimeout(() => { armed = null; redrawScores(); }, 4000); redrawScores(); }
+        break;
+      case 'start': act({ t: 'start' }); break;
+      case 'lobby': act({ t: 'lobby' }); break;
+      case 'write': if (draft.trim()) act({ t: 'write', text: draft }); break;
+      case 'vote': act({ t: 'vote', i: parseInt(el.dataset.i, 10) }); break;
+      case 'skip': act({ t: 'skip' }); break;
+      case 'fav': act({ t: 'fav', i: parseInt(el.dataset.i, 10) }); break;
+      case 'next': act({ t: 'next' }); break;
+      case 'reconnect':
+        toast(t('Reconnecting…'));
+        if (peer && peer.disconnected && !peer.destroyed) peer.reconnect();
+        if (peer && !peer.destroyed) connectHost();
+        break;
+      case 'leave': location.href = location.pathname; break;
+    }
+  }
+
+  window.addEventListener('beforeunload', e => {
+    if (isHost && G && G.players.length > 1) { e.preventDefault(); e.returnValue = ''; }
+  });
+
+  render();
+})();
+</script>
+</body>
+</html>
