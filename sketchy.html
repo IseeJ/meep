@@ -7,14 +7,7 @@
 <title>Sketchy — draw it, wreck theirs, guess what it was</title>
 <meta name="description" content="One of you draws it. The next one gets a splash of ink to ruin it. Everyone else has to work out what it was. Play with a room code.">
 <style>
-/* The font. Bobbol-Regular.ttf has to sit in the same folder as this file. */
-@font-face {
-  font-family: "Bobbol";
-  src: url("Bobbol-Regular.ttf") format("truetype");
-  font-weight: normal;
-  font-style: normal;
-  font-display: swap;
-}
+
 :root {
   /* Sketchy's colours: warm paper and pencil, with a little colour. Change these lines to re-skin the whole game. */
   --bg: #fbf8f3;       /* the page */
@@ -32,7 +25,7 @@
 html, body { margin: 0; }
 body {
   background: var(--bg); color: var(--ink);
-  font-family: "Bobbol", "Helvetica Neue", Helvetica, Arial, "Noto Sans Thai", Thonburi, Tahoma, sans-serif;
+  font-family: "Helvetica Neue", Helvetica, Arial, "Noto Sans Thai", Thonburi, Tahoma, sans-serif;
   font-size: 16px; line-height: 1.45; min-height: 100vh;
   font-synthesis-weight: none;   /* Bobbol has one weight; do not let the browser smear a fake bold over it */
   -webkit-font-smoothing: antialiased;
