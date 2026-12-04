@@ -53,6 +53,7 @@ button, input, select { font: inherit; color: inherit; }
 .field.inline { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .field.inline span { margin: 0; }
 input, select { width: 100%; background: var(--field); border: 2px solid var(--line); border-radius: 12px; padding: 12px 14px; font-weight: 700; }
+input.num { width: 5.5em; text-align: center; }
 select { width: auto; }
 input::placeholder { color: #a3adb2; font-weight: 400; }
 
@@ -665,6 +666,7 @@ const tidy = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu
   const MAX_LEN = 60;
   const MAX_PLAYERS = 10;
   const MIN_PLAYERS = 3;        // one to tell the truth, one to lie, one to guess
+  const MIN_ROUNDS = 1, MAX_ROUNDS = 50;    // how many questions the host may ask for
   const LETTERS = 'ABCDEFGHJKLMNPQRSTUVWXYZ';
 
   /* ---------------- LANGUAGE ----------------
@@ -692,7 +694,7 @@ const tidy = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu
     'Family-friendly': 'เวอร์ชันสุภาพ', '{0} questions': '{0} คำถาม',
     'Waiting for the host to start. {0} questions.': 'รอเจ้าของห้องเริ่มเกม · {0} ข้อ',
     'Waiting for the host to start. {0} questions, family-friendly.': 'รอเจ้าของห้องเริ่มเกม · {0} ข้อ · เวอร์ชันสุภาพ',
-    'Allow skipping': 'อนุญาตให้ข้าม', 'host can carry on without waiting': 'เจ้าของห้องไปต่อได้โดยไม่ต้องรอ',
+    'Allow skipping': 'อนุญาตให้ข้าม', 'The host skipped this one. Next question.': 'เจ้าของห้องข้ามข้อนี้ ไปข้อต่อไป', 'host can carry on without waiting': 'เจ้าของห้องไปต่อได้โดยไม่ต้องรอ',
     'Swap question': 'เปลี่ยนคำถาม', 'The host swapped the question.': 'เจ้าของห้องเปลี่ยนคำถามแล้ว',
     'Favourite votes': 'โหวตคำตอบที่ชอบ', 'tap ♥ on the answers you like, with a prize for the most loved': 'แตะ ♥ ให้คำตอบที่ชอบ มีรางวัลขวัญใจมหาชนด้วย',
     'Tap ♥ on up to {0} answers you like.': 'แตะ ♥ ให้คำตอบที่คุณชอบได้สูงสุด {0} ข้อ', 'You have {0} ♥ left.': 'คุณเหลือ ♥ อีก {0} ดวง',
@@ -767,6 +769,10 @@ const tidy = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu
 
   let myPid = load('sessionStorage', 'ki_pid');
   if (!myPid) { myPid = Math.random().toString(36).slice(2, 12); save('sessionStorage', 'ki_pid', myPid); }
+  // This phone or laptop, remembered for good. It is how the host knows "the same person on the same
+  // phone" when they come back after a dropped connection, even on a fresh tab with a fresh id.
+  let myDev = load('localStorage', 'ki_dev');
+  if (!myDev) { myDev = Math.random().toString(36).slice(2, 14); save('localStorage', 'ki_dev', myDev); }
   let myName = load('localStorage', 'ki_name') || '';
   let roomCode = cleanCode(new URLSearchParams(location.search).get('room'));
 
@@ -793,7 +799,7 @@ const tidy = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu
       busy = ''; roomCode = code;
       G = {
         code, phase: 'lobby',
-        skip: load('localStorage', 'ki_skip') === '1',          // may the host carry on without waiting for everyone?
+        skip: true,                                             // the host can always carry on without waiting for everyone
         fav: load('localStorage', 'ki_fav') !== '0', favs: {},   // favourite votes: a ♥ for the answers you liked, and a prize for the most loved
         rounds: 8, lang: roomLang(), clean: load('localStorage', 'ki_clean') === '1',
         round: 0, hostPid: myPid,
@@ -819,20 +825,48 @@ const tidy = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu
     peer.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
   }
 
+  /* Somebody who comes back after a dropped connection can arrive with a new id (a fresh tab, or the
+     phone threw the old one away). Rather than seat them again on nothing, their old seat is handed
+     over: the score and whatever they had already written this question all move across.
+     A seat is theirs to take back if
+       - it was last used from the same phone and browser, whatever name they type and whether or
+         not the host has noticed the old connection die, or
+       - it has the same name and nobody is sitting in it (a different phone, or a different browser
+         on the same phone: a web page cannot tell those from a stranger any other way).
+     So one browser is one player. To test alone, use a private window or a second browser for
+     each extra player; plain extra tabs all count as the same person. */
+  const sameName = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  function handOver(old, nu) {
+    const swap = o => { if (o[old] !== undefined) { o[nu] = o[old]; delete o[old]; } };
+    swap(G.subs); swap(G.votes); swap(G.favs);
+    G.writers = G.writers.map(x => x === old ? nu : x);
+    G.options.forEach(o => { o.authors = o.authors.map(x => x === old ? nu : x); });
+    if (G.q && G.q.subject === old) G.q.subject = nu;
+    if (G.lastSubject === old) G.lastSubject = nu;
+  }
+
   function hostJoin(conn, msg) {
     const pid = String(msg.pid || '').slice(0, 20);
     const name = String(msg.name || '').trim().slice(0, 16) || 'Player';
+    const dev = String(msg.dev || '').slice(0, 20);
     if (!pid) return;
-    if (G.kicked.includes(pid)) { conn.send({ t: 'kicked' }); return; }               // removed by the host: not let back into this room
+    if (G.kicked.includes(pid) || (dev && G.kicked.includes('dev:' + dev))) { conn.send({ t: 'kicked' }); return; }   // removed by the host: not let back in, on any tab of that phone
     let p = P(pid);
+    // No seat under this id: look for one of the same name that nobody is sitting in.
+    if (!p) {
+      const free = x => x.pid !== G.hostPid && !G.kicked.includes(x.pid);
+      const back = G.players.find(x => free(x) && dev && x.dev === dev) ||
+        G.players.find(x => free(x) && !x.connected && sameName(x.name, name));
+      if (back) { handOver(back.pid, pid); back.pid = pid; p = back; }
+    }
     if (p) {                                   // same player coming back
       if (p.pid === G.hostPid) return;
       const old = p.conn;
-      p.conn = conn; p.connected = true; p.name = name;
+      p.conn = conn; p.connected = true; p.name = name; if (dev) p.dev = dev;
       if (old && old !== conn) { try { old.close(); } catch (e) {} }
     } else {
       if (G.players.length >= MAX_PLAYERS) { conn.send({ t: 'full' }); return; }
-      G.players.push({ pid, name, score: 0, gain: 0, conn, connected: true });
+      G.players.push({ pid, name, dev, score: 0, gain: 0, conn, connected: true });
     }
     conn.pid = pid;
     sync();
@@ -971,7 +1005,7 @@ const tidy = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu
     const amHost = pid === G.hostPid;
     switch (msg.t) {
       case 'rounds':
-        if (amHost && G.phase === 'lobby') { G.rounds = Math.min(30, Math.max(3, parseInt(msg.rounds, 10) || 8)); sync(); }
+        if (amHost && G.phase === 'lobby') { G.rounds = Math.min(MAX_ROUNDS, Math.max(MIN_ROUNDS, parseInt(msg.rounds, 10) || 8)); sync(); }
         break;
       case 'clean':                             // host: leave the spicy questions out
         if (!amHost || G.phase !== 'lobby') return;
@@ -986,7 +1020,7 @@ const tidy = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu
       case 'kick': {                            // host: remove a player from the room, in the lobby or mid-game
         const out = P(String(msg.pid));
         if (!amHost || !out || out.pid === G.hostPid) return;
-        G.kicked.push(out.pid);
+        G.kicked.push(out.pid); if (out.dev) G.kicked.push('dev:' + out.dev);
         const c = out.conn;
         if (c) { try { c.send({ t: 'kicked' }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 300); }
         if (G.phase === 'lobby') { out.conn = null; G.players = G.players.filter(x => x !== out); }
@@ -1042,10 +1076,13 @@ const tidy = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu
         sync();
         break;
       }
-      case 'skip':                              // don't wait for stragglers. Only if the room allows it.
-        if (!amHost || !G.skip) return;
-        if (G.phase === 'write' && G.subs[G.q.subject]) {       // the honest answer still has to be in
+      case 'skip':                              // host only: don't wait for stragglers
+        if (!amHost) return;
+        if (G.phase === 'write' && G.subs[G.q.subject]) {
           G.writers = G.writers.filter(w => G.subs[w]); maybeVote(); sync();
+        } else if (G.phase === 'write') {                       // no honest answer, so nothing to find: a new question about somebody else
+          toastAll('The host skipped this one. Next question.');
+          G.round--; startRound();
         } else if (G.phase === 'vote') { reveal(); sync(); }
         break;
       case 'next':
@@ -1135,7 +1172,7 @@ const tidy = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu
   function connectHost() {
     const conn = peer.connect(PREFIX + roomCode, { reliable: true });
     hostConn = conn;
-    conn.on('open', () => conn.send({ t: 'join', pid: myPid, name: myName }));
+    conn.on('open', () => conn.send({ t: 'join', pid: myPid, name: myName, dev: myDev }));
     conn.on('data', msg => {
       if (!msg || conn !== hostConn) return;
       if (msg.t === 'state') {
@@ -1185,6 +1222,14 @@ const tidy = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu
     // while I am still writing, only the score strip is refreshed.
     if (same && !force && view.write && view.write.mine === null && document.getElementById('answer')) {
       redrawScores();
+      return;
+    }
+    // Same in the lobby: while the host is part-way through typing a number of questions,
+    // only the list of players is refreshed under them.
+    const typing = document.activeElement;
+    const atRounds = (typing && typing.id === 'rounds') || Date.now() - typedAt < 600;   // still at the keyboard, or just left it
+    if (same && !force && atRounds && $app.querySelector('.plist')) {
+      $app.querySelector('.plist').outerHTML = plistHTML();
       return;
     }
     let html = view.phase === 'lobby' ? lobbyHTML() : view.phase === 'gameover' ? overHTML() : gameHTML();
@@ -1244,26 +1289,30 @@ const tidy = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu
         t('{0} to {1} players, each on their own phone or laptop.', MIN_PLAYERS, MAX_PLAYERS) + '</p>';
   }
 
+  function plistHTML() {
+    const v = view, amHost = v.you === v.hostPid;
+    return '<ul class="plist">' + v.players.map(p => '<li>' + esc(p.name) + (p.pid === v.hostPid ? ' <em>' + t('host') + '</em>' : '') + (p.pid === v.you ? ' <em>' + t('you') + '</em>' : '') +
+      (amHost && p.pid !== v.hostPid ? '<button class="kick" data-act="kick" data-pid="' + esc(p.pid) + '" aria-label="' + t('Remove {0}', esc(p.name)) + '">' + t('Remove') + '</button>' : '') + '</li>').join('') + '</ul>';
+  }
+
   function lobbyHTML() {
     const v = view, amHost = v.you === v.hostPid, n = v.players.length;
-    const rounds = [5, 8, 10, 15, 20].map(g => '<option value="' + g + '"' + (g === v.rounds ? ' selected' : '') + '>' + g + '</option>').join('');
+
     const block = n < MIN_PLAYERS ? (MIN_PLAYERS - n > 1 ? t('{0} more players needed', MIN_PLAYERS - n) : t('Need 1 more player')) : '';
     const settings =
       (DATA.th ? '<div class="field inline"><span>' + t('Questions in') + '</span>' + langHTML('qlang', v.lang) + '</div>' : '') +
-      '<label class="field inline"><span>' + t('How many') + '</span><select id="rounds">' + rounds + '</select></label>' +
+      '<label class="field inline"><span>' + t('How many') + '</span>' +
+        '<input id="rounds" class="num" type="number" inputmode="numeric" min="' + MIN_ROUNDS + '" max="' + MAX_ROUNDS + '" step="1" value="' + v.rounds + '"></label>' +
       '<div class="field"><div class="packs"><label class="tick"><input type="checkbox" id="clean"' + (v.clean ? ' checked' : '') + '>' + t('Family-friendly') +
         '<em>' + t('{0} questions', v.pile) + '</em></label></div></div>' +
       '<div class="field"><div class="packs"><label class="tick"><input type="checkbox" id="fav"' + (v.fav ? ' checked' : '') + '>' + t('Favourite votes') +
         '<em>' + t('tap ♥ on the answers you like, with a prize for the most loved') + '</em></label></div></div>' +
-      '<div class="field"><div class="packs"><label class="tick"><input type="checkbox" id="skip"' + (v.skip ? ' checked' : '') + '>' + t('Allow skipping') +
-        '<em>' + t('host can carry on without waiting') + '</em></label></div></div>' +
       '<button class="btn primary big" data-act="start"' + (block ? ' disabled' : '') + '>' + (block || t('Start game')) + '</button>';
     return '<main class="lobby">' + myLangHTML() +
       '<p class="eyebrow">' + t('Room code') + '</p><div class="code">' + esc(v.code) + '</div>' +
       '<button class="btn small" data-act="copy">' + t('Copy invite link') + '</button>' +
       '<h2>' + t('Players') + ' <span class="dim">' + n + '/' + MAX_PLAYERS + '</span></h2>' +
-      '<ul class="plist">' + v.players.map(p => '<li>' + esc(p.name) + (p.pid === v.hostPid ? ' <em>' + t('host') + '</em>' : '') + (p.pid === v.you ? ' <em>' + t('you') + '</em>' : '') +
-        (amHost && p.pid !== v.hostPid ? '<button class="kick" data-act="kick" data-pid="' + esc(p.pid) + '" aria-label="' + t('Remove {0}', esc(p.name)) + '">' + t('Remove') + '</button>' : '') + '</li>').join('') + '</ul>' +
+      plistHTML() +
       (amHost
         ? settings + '<p class="fine">' + t('Keep this tab open. You are hosting, so the room closes if you leave.') + '</p>'
         : '<p class="note">' + t(v.clean ? 'Waiting for the host to start. {0} questions, family-friendly.' : 'Waiting for the host to start. {0} questions.', v.rounds) + '</p>') +
@@ -1416,7 +1465,14 @@ const tidy = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu
     return true;
   }
 
+  let typedAt = 0;                            // when the host last touched the number of questions
+  function sendRounds(el) {
+    typedAt = Date.now();
+    const k = parseInt(el.value, 10);
+    if (k && view && k !== view.rounds) act({ t: 'rounds', rounds: k });
+  }
   $app.addEventListener('input', e => {
+    if (e.target.id === 'rounds') sendRounds(e.target);
     if (e.target.id === 'name') myName = e.target.value;
     if (e.target.id === 'code') { roomCode = cleanCode(e.target.value); e.target.value = roomCode; }
     if (e.target.id === 'answer') {
@@ -1424,8 +1480,13 @@ const tidy = s => String(s || '').toLowerCase().replace(/[^\p{L}\p{M}\p{N}\s]/gu
       const b = $app.querySelector('[data-act=write]'); if (b) b.disabled = !draft.trim();
     }
   });
+  // Leaving the box snaps it back to whatever the room actually settled on, without a re-render.
+  $app.addEventListener('focusout', e => {
+    if (e.target.id === 'rounds' && view) e.target.value = view.rounds;
+  });
   $app.addEventListener('change', e => {
-    if (e.target.id === 'rounds') act({ t: 'rounds', rounds: e.target.value });
+    if (e.target.id === 'rounds') sendRounds(e.target);
+
     if (e.target.id === 'fav') { save('localStorage', 'ki_fav', e.target.checked ? '1' : '0'); act({ t: 'allowfav', on: e.target.checked }); }
     if (e.target.id === 'skip') { save('localStorage', 'ki_skip', e.target.checked ? '1' : '0'); act({ t: 'allowskip', on: e.target.checked }); }
     if (e.target.id === 'clean') { save('localStorage', 'ki_clean', e.target.checked ? '1' : '0'); act({ t: 'clean', on: e.target.checked }); }

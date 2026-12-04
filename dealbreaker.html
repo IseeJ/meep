@@ -476,6 +476,9 @@ const FLAGS = [
   let myPid = load('sessionStorage', 'db_pid');
   if (!myPid) { myPid = Math.random().toString(36).slice(2, 12); save('sessionStorage', 'db_pid', myPid); }
   let myName = load('localStorage', 'db_name') || '';
+  // One id per phone-and-browser, kept for good. It is how the host knows a player who rejoins is the same person.
+  let myDev = load('localStorage', 'db_dev');
+  if (!myDev) { myDev = Math.random().toString(36).slice(2, 12); save('localStorage', 'db_dev', myDev); }
   let roomCode = cleanCode(new URLSearchParams(location.search).get('room'));
 
   let peer = null, hostConn = null, isHost = false;
@@ -520,24 +523,47 @@ const FLAGS = [
     peer.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
   }
 
-  function newPlayer(pid, name, conn) {
-    return { pid, name, score: 0, perks: [], flags: [], date: null, flag: null, conn, connected: true };
+  function newPlayer(pid, name, conn, dev) {
+    return { pid, name, dev: dev || '', score: 0, perks: [], flags: [], date: null, flag: null, conn, connected: true };
+  }
+
+  /* Somebody who comes back after a dropped connection can arrive with a new id (a fresh tab, or the
+     phone threw the old one away). Rather than seat them again on nothing, their old seat is handed
+     over: score, hand of cards, and whatever they had already played this round. A seat is theirs if
+       - it was last used from the same phone and browser, whatever name they type and whether or
+         not the host has noticed the old connection die, or
+       - it has the same name and nobody is sitting in it (a different phone, or a different browser
+         on the same phone: those cannot be told apart from a stranger any other way).
+     So one browser is one player. To test alone, use a private window or a second browser for
+     each extra player; plain extra tabs all count as the same person. */
+  const sameName = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  function handOver(old, nu) {                 // every place a player's id is written down
+    if (G.singlePid === old) G.singlePid = nu;
+    if (G.winnerPid === old) G.winnerPid = nu;
+    G.order = G.order.map(x => x === old ? nu : x);
+    G.table.forEach(s => { if (s.pid === old) s.pid = nu; if (s.by === old) s.by = nu; });
   }
 
   function hostJoin(conn, msg) {
     const pid = String(msg.pid || '').slice(0, 20);
     const name = String(msg.name || '').trim().slice(0, 16) || 'Player';
+    const dev = String(msg.dev || '').slice(0, 20);
     if (!pid) return;
-    if (kicked.includes(pid)) { conn.send({ t: 'kicked' }); return; }
+    if (kicked.includes(pid) || (dev && kicked.includes('dev:' + dev))) { conn.send({ t: 'kicked' }); return; }
     let p = P(pid);
+    if (!p) {                                  // no seat under this id: look for their old one
+      const back = G.players.find(x => x.pid !== G.hostPid && dev && x.dev === dev) ||
+        G.players.find(x => x.pid !== G.hostPid && !x.connected && sameName(x.name, name));
+      if (back) { handOver(back.pid, pid); back.pid = pid; p = back; }
+    }
     if (p) {                                   // same player coming back
       if (p.pid === G.hostPid) return;
       const old = p.conn;
-      p.conn = conn; p.connected = true; p.name = name;
+      p.conn = conn; p.connected = true; p.name = name; if (dev) p.dev = dev;
       if (old && old !== conn) { try { old.close(); } catch (e) {} }
     } else {
       if (G.players.length >= MAX_PLAYERS) { conn.send({ t: 'full' }); return; }
-      p = newPlayer(pid, name, conn);
+      p = newPlayer(pid, name, conn, dev);
       G.players.push(p);
       if (G.phase !== 'lobby' && G.phase !== 'gameover') refill(p);
     }
@@ -606,15 +632,16 @@ const FLAGS = [
   }
 
   // Move the round along once everyone we are waiting on has played.
-  function advance() {
+  // force: the host has said to carry on without whoever is still missing.
+  function advance(force) {
     if (G.phase === 'perks') {
       const need = G.players.filter(p => p.connected && p.pid !== G.singlePid);
-      if (!need.length || !need.every(p => p.date)) return;
+      if (force ? !G.players.some(p => p.date) : (!need.length || !need.every(p => p.date))) return;
       G.order = shuffle(G.players.filter(p => p.date).map(p => p.pid));
       if (G.order.length >= 2) G.phase = 'sabotage';
       else toJudging();
     } else if (G.phase === 'sabotage') {
-      if (G.order.every(pid => { const p = P(pid); return !p || !p.connected || p.flag; })) toJudging();
+      if (force || G.order.every(pid => { const p = P(pid); return !p || !p.connected || p.flag; })) toJudging();   // a missing red flag is dealt at random
     }
   }
 
@@ -638,7 +665,7 @@ const FLAGS = [
     if (msg.t === 'kick') {                       // host, in the lobby: remove a player from the room
       const out = P(String(msg.pid));
       if (pid !== G.hostPid || G.phase !== 'lobby' || !out || out.pid === G.hostPid) return;
-      kicked.push(out.pid);
+      kicked.push(out.pid); if (out.dev) kicked.push('dev:' + out.dev);
       G.players = G.players.filter(x => x !== out);
       const c = out.conn; out.conn = null;
       if (c) { try { c.send({ t: 'kicked' }); } catch (e) {} setTimeout(() => { try { c.close(); } catch (e) {} }, 300); }
@@ -686,6 +713,11 @@ const FLAGS = [
         sync();
         break;
       }
+      case 'skip':                              // host only: don't wait for whoever is missing
+        if (!amHost) return;
+        if (G.phase === 'perks' || G.phase === 'sabotage') { advance(true); sync(); }
+        else if (G.phase === 'judging' && !amSingle) { toastAll(P(G.singlePid).name + ' took too long. Round skipped.'); startRound(); }
+        break;
       case 'next':
         if (G.phase !== 'result' || !(amHost || amSingle)) return;
         if (G.players.some(x => x.score >= G.goal)) { G.phase = 'gameover'; sync(); }
@@ -754,7 +786,7 @@ const FLAGS = [
   function connectHost() {
     const conn = peer.connect(PREFIX + roomCode, { reliable: true });
     hostConn = conn;
-    conn.on('open', () => conn.send({ t: 'join', pid: myPid, name: myName }));
+    conn.on('open', () => conn.send({ t: 'join', pid: myPid, name: myName, dev: myDev }));
     conn.on('data', msg => {
       if (!msg || conn !== hostConn) return;
       if (msg.t === 'state') {
@@ -877,14 +909,19 @@ const FLAGS = [
         '<label class="fillin"><span>Fill in the blank: ' + show(list[i]) + '</span>' +
         '<input id="fill-' + i + '" data-fill="' + i + '" maxlength="40" autocomplete="off" placeholder="Type anything" value="' + esc(fillText[i] || '') + '"></label>').join('');
     let status = '', body = '', action = '';
+    // Host only, once their own part is done: carry on without whoever is missing.
+    const skipBtn = label => amHost && waiting > 0 ? '<button class="btn" data-act="skip">' + label + '</button>' : '';
+    const anyDate = v.players.some(p => p.pid !== v.singlePid && p.done);
 
     if (ph === 'perks') {
       if (amSingle) {
         status = 'You are single this round. Your friends are building dates for you. Waiting on ' + more + '.';
         body = '<div class="grid">' + v.players.filter(p => p.pid !== v.singlePid && p.done).map(() => '<div class="card back"></div>').join('') + '</div>';
+        if (anyDate) action = skipBtn('Carry on without them');
       } else if (v.date) {
         status = 'Date locked in. Waiting on ' + more + '.';
         body = '<div class="grid">' + cards(v.date, 'perk') + '</div>';
+        action = skipBtn('Carry on without them');
       } else {
         status = 'Build a date for ' + single + '. Pick 2 perks.';
         body = hand(v.perks, 'perk');
@@ -899,8 +936,10 @@ const FLAGS = [
       } else if (v.target) {
         status = 'Red flag planted. Waiting on ' + more + '.';
         body = '<p class="lbl">' + esc(v.target.name) + '\'s date, plus your gift</p><div class="grid">' + cards(v.target.cards, 'perk') + cards([v.myFlag], 'flag') + '</div>';
+        action = skipBtn('Carry on without them');
       } else {
         status = (amSingle ? 'Your dates are being sabotaged.' : 'The dates are being sabotaged.') + ' Waiting on ' + more + '.';
+        action = skipBtn('Carry on without them');
       }
     } else {
       const result = ph === 'result';
@@ -914,6 +953,7 @@ const FLAGS = [
         action = '<button class="btn primary big" data-act="confirm"' + (pickIdx === null ? ' disabled' : '') + '>Choose this date</button>';
       } else {
         status = single + ' is choosing. Make your case!';
+        if (amHost) action = '<button class="btn" data-act="skip">Skip this round</button>';
       }
       body = '<div class="dates">' + v.table.map((s, i) => {
         const cls = 'date' + (result && s.pid === v.winnerPid ? ' win' : '') + (!result && pickIdx === i ? ' sel' : '');
@@ -1027,6 +1067,7 @@ const FLAGS = [
       case 'pick': pickIdx = i; render(); break;
       case 'confirm': if (pickIdx !== null) act({ t: 'pick', i: pickIdx }); break;
       case 'next': act({ t: 'next' }); break;
+      case 'skip': act({ t: 'skip' }); break;
       case 'reconnect':
         toast('Reconnecting…');
         if (peer && peer.disconnected && !peer.destroyed) peer.reconnect();
