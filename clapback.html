@@ -246,7 +246,7 @@ const STR = {
     late: 'A round is already going. You\'ll be dealt in for the next one, and you can still vote.',
     matchOf: 'Face-off {a} of {b}', prompt: 'The prompt',
     pick: 'Tap the funnier answer.', yours: 'One of these is yours, so no vote for you this time.',
-    voted: 'Vote is in. Waiting on {n} more.', showNow: 'Show the votes now',
+    voted: 'Vote is in. Waiting on {n} more.', showNow: 'Show the votes now', carryOn: 'Carry on without them',
     next: 'Next face-off', nextRound: 'Next round', final: 'See final scores',
     votes: v => v.n + (v.n === 1 ? ' vote' : ' votes'),
     sweep: 'Clean sweep! +1 bonus', draw: 'It\'s a draw.', wins: '{name} takes it.', noVoters: 'Nobody was left to vote on this one.',
@@ -287,7 +287,7 @@ const STR = {
     late: 'รอบนี้เริ่มไปแล้ว คุณจะได้เล่นในรอบถัดไป ระหว่างนี้ยังโหวตได้',
     matchOf: 'คู่ที่ {a}/{b}', prompt: 'โจทย์',
     pick: 'แตะคำตอบที่ฮากว่า', yours: 'คู่นี้มีคำตอบของคุณ เลยโหวตไม่ได้',
-    voted: 'โหวตแล้ว รออีก {n} คน', showNow: 'เปิดผลโหวตเลย',
+    voted: 'โหวตแล้ว รออีก {n} คน', showNow: 'เปิดผลโหวตเลย', carryOn: 'ไปต่อโดยไม่รอ',
     next: 'คู่ต่อไป', nextRound: 'รอบต่อไป', final: 'ดูคะแนนรวม',
     votes: '{n} โหวต',
     sweep: 'กวาดเรียบ! โบนัส +1', draw: 'เสมอกัน', wins: '{name} ชนะคู่นี้', noVoters: 'คู่นี้ไม่มีคนเหลือให้โหวต',
@@ -337,6 +337,10 @@ const STR = {
 
   let myPid = load('sessionStorage', 'cb_pid');
   if (!myPid) { myPid = Math.random().toString(36).slice(2, 12); save('sessionStorage', 'cb_pid', myPid); }
+  // This phone or laptop, remembered for good. It is how the host knows it is the same phone
+  // coming back after a dropped connection, even on a fresh tab with a fresh id.
+  let myDev = load('localStorage', 'cb_dev');
+  if (!myDev) { myDev = Math.random().toString(36).slice(2, 14); save('localStorage', 'cb_dev', myDev); }
   let myName = load('localStorage', 'cb_name') || '';
   let roomCode = cleanCode(new URLSearchParams(location.search).get('room'));
 
@@ -381,19 +385,42 @@ const STR = {
     peer.on('disconnected', () => { if (peer && !peer.destroyed) peer.reconnect(); });
   }
 
+  /* Somebody who drops out and comes back can arrive with a new id (a fresh tab, or the phone threw
+     the old one away). Rather than seat them again on nothing, they get their old seat back, with
+     the score and anything they had already written or voted. A seat is theirs to take back if
+       - it was last used from the same phone and browser, whatever name they type and whether or
+         not the host has noticed the old connection die, or
+       - it has the same name and nobody is sitting in it (a different phone, or a different browser
+         on the same phone: those cannot be told apart from a stranger any other way).
+     So one browser is one player. To test alone, use a private window or a second browser for
+     each extra player; plain extra tabs all count as the same person. */
+  const sameName = (a, b) => String(a).trim().toLowerCase() === String(b).trim().toLowerCase();
+  function handOver(old, nu) {
+    const swap = o => { if (o[old] !== undefined) { o[nu] = o[old]; delete o[old]; } };
+    swap(G.subs); swap(G.votes);
+    G.roster = G.roster.map(x => x === old ? nu : x);
+    G.matches.forEach(m => m.sides.forEach(sd => { if (sd.pid === old) sd.pid = nu; }));
+  }
+
   function hostJoin(conn, msg) {
     const pid = String(msg.pid || '').slice(0, 20);
     const name = String(msg.name || '').trim().slice(0, 16) || 'Player';
+    const dev = String(msg.dev || '').slice(0, 20);
     if (!pid) return;
     let p = P(pid);
+    if (!p) {                                  // no seat under this id: is one of the empty or stale seats theirs?
+      const back = G.players.find(x => x.pid !== G.hostPid && dev && x.dev === dev) ||
+        G.players.find(x => x.pid !== G.hostPid && !x.connected && sameName(x.name, name));
+      if (back) { handOver(back.pid, pid); back.pid = pid; p = back; }
+    }
     if (p) {                                   // same player coming back
       if (p.pid === G.hostPid) return;
       const old = p.conn;
-      p.conn = conn; p.connected = true; p.name = name;
+      p.conn = conn; p.connected = true; p.name = name; if (dev) p.dev = dev;
       if (old && old !== conn) { try { old.close(); } catch (e) {} }
     } else {
       if (G.players.length >= MAX_PLAYERS) { conn.send({ t: 'full' }); return; }
-      G.players.push({ pid, name, score: 0, conn, connected: true });
+      G.players.push({ pid, name, dev, score: 0, conn, connected: true });
     }
     conn.pid = pid;
     sync();
@@ -440,9 +467,10 @@ const STR = {
     return [G.prompts[i], G.prompts[(i + 1) % n]];
   };
 
-  function maybeVote() {
+  // force = the host has decided not to wait: only prompts that already have both answers go to a vote.
+  function maybeVote(force) {
     if (G.phase !== 'write') return;
-    if (!G.roster.filter(isLive).every(pid => G.subs[pid])) return;
+    if (!force && !G.roster.filter(isLive).every(pid => G.subs[pid])) return;
     const n = G.roster.length, list = [];
     G.roster.forEach((pid, j) => {
       const other = G.roster[(j - 1 + n) % n];          // the writer who got this prompt as their second one
@@ -508,8 +536,11 @@ const STR = {
         maybeScore();
         sync();
         break;
-      case 'tally':                             // don't wait for stragglers
-        if (G.phase === 'vote' && !G.scored && (amHost || authors().includes(pid))) { score(); sync(); }
+      case 'skipwrite':                         // host only: stop waiting for answers, e.g. somebody has dropped out
+        if (amHost && G.phase === 'write') { maybeVote(true); if (G.phase !== 'write') sync(); }
+        break;
+      case 'tally':                             // don't wait for stragglers. Only the host may do this.
+        if (G.phase === 'vote' && !G.scored && amHost) { score(); sync(); }
         break;
       case 'next':
         if (G.phase !== 'vote' || !G.scored || !(amHost || authors().includes(pid))) return;
@@ -593,7 +624,7 @@ const STR = {
   function connectHost() {
     const conn = peer.connect(PREFIX + roomCode, { reliable: true });
     hostConn = conn;
-    conn.on('open', () => conn.send({ t: 'join', pid: myPid, name: myName }));
+    conn.on('open', () => conn.send({ t: 'join', pid: myPid, name: myName, dev: myDev }));
     conn.on('data', msg => {
       if (!msg || conn !== hostConn) return;
       if (msg.t === 'state') {
@@ -725,6 +756,8 @@ const STR = {
             '<input id="a' + i + '" maxlength="' + MAX_LEN + '" autocomplete="off" placeholder="' + T('answerPh') + '" value="' + esc(drafts[i]) + '"></div>').join('');
         action = '<button class="btn primary big" data-act="write"' + (drafts[0].trim() && drafts[1].trim() ? '' : ' disabled') + '>' + T('submit') + '</button>';
       }
+      // Host only, once their own answers are in: carry on without whoever has not handed in.
+      if (amHost && (w.mine || !w.writing) && w.waiting > 0) action = '<button class="btn" data-act="skipwrite">' + T('carryOn') + '</button>';
     } else {
       const m = v.vote;
       where = T('matchOf', { a: m.index + 1, b: m.count });
@@ -745,11 +778,11 @@ const STR = {
             esc(s.text) + (s.own ? '<small>' + T('yourAnswer') + '</small>' : '') + '</button>';
         }).join('') + '</div>' +
         (m.scored && m.sweep !== null ? '<div class="badge">' + T('sweep') + '</div>' : '');
-      if (amHost || m.author) {
-        action = m.scored
-          ? '<button class="btn primary big" data-act="next">' + (!m.last ? T('next') : m.finalRound ? T('final') : T('nextRound')) + '</button>'
-          : '<button class="btn" data-act="tally">' + T('showNow') + '</button>';
-      }
+      // Once the votes are shown, the host or either writer can move on. Before that, only the host
+      // gets a button to stop waiting for the last few votes, and only while somebody is still to vote.
+      if (m.scored) {
+        if (amHost || m.author) action = '<button class="btn primary big" data-act="next">' + (!m.last ? T('next') : m.finalRound ? T('final') : T('nextRound')) + '</button>';
+      } else if (amHost && m.waiting > 0) action = '<button class="btn" data-act="tally">' + T('showNow') + '</button>';
     }
 
     return '<header class="bar"><span>' + T('room') + ' <b>' + esc(v.code) + '</b></span><span>' + T('roundOf', { a: v.round, b: v.rounds }) + '</span>' +
@@ -843,6 +876,7 @@ const STR = {
       case 'write': if (drafts[0].trim() && drafts[1].trim()) act({ t: 'write', texts: drafts }); break;
       case 'vote': act({ t: 'vote', i: parseInt(el.dataset.i, 10) }); break;
       case 'tally': act({ t: 'tally' }); break;
+      case 'skipwrite': act({ t: 'skipwrite' }); break;
       case 'next': act({ t: 'next' }); break;
       case 'reconnect':
         toast(T('reconnecting'));
